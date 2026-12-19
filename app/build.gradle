@@ -103,7 +103,7 @@ dependencies {
     // novos): core-ktx 1.15+ (mantido 1.13.1), activity 1.10+,
     // lifecycle 2.9+, datastore 1.2+, Compose BOM 2025+.
     implementation 'androidx.activity:activity-compose:1.9.3'
-    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.core:core-ktx:1.20.0'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
 
     // Bloqueio do app com biometria/PIN do aparelho (auditoria M2).
