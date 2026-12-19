@@ -107,7 +107,7 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
 
     // Bloqueio do app com biometria/PIN do aparelho (auditoria M2).
-    implementation 'androidx.biometric:biometric-ktx:1.1.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
 
     // Persistência local moderna (substitui o localStorage da WebView)
     implementation 'androidx.datastore:datastore-preferences:1.1.7'
