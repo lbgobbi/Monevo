@@ -130,7 +130,6 @@ fun MonevoApp() {
     }
 
     val estado = remember(dados) { EstadoApp(store, dados) }
-    }
     val d = estado.dados
     fun salvar(novos: Dados) = estado.atualizar(scope, novos)
     fun aviso(msg: String) {
