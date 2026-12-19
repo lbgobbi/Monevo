@@ -1,0 +1,21 @@
+# Build do Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Node (caso ferramentas web sejam adicionadas depois)
+node_modules/
