@@ -2,7 +2,7 @@
 
 <img src="Monevo_icon.png" alt="Logo do Monevo" width="160" />
 
-<h1>💚 Monevo</h1>
+<h1>Monevo</h1>
 
 **App financeiro pessoal para Android, em português e reais (R$)** —
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
