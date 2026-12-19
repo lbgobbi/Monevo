@@ -8,8 +8,33 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
 ### A fazer / lapidar aos poucos
 - Resumo em imagem para compartilhar.
-- Tema personalizado (cor escolhida pelo usuário).
 - Reordenar categorias arrastando.
+
+## [0.2.0] — 2026-12-19
+
+Migração de arquitetura: o Monevo virou um app Android moderno de verdade.
+
+### Mudado
+- **Kotlin + Jetpack Compose + Material 3 (Material You)** no lugar de
+  Java + WebView com app web local.
+- Visual Material You em tudo: cores do papel de parede no Android 12+
+  (dynamic color), verde da logo (#01A51E) como reserva, ícones Material
+  oficiais, barra de abas, cartões, botão flutuante e folhas Material.
+- Persistência local moderna com **DataStore** (antes: localStorage da
+  WebView). Valores em centavos, sem erro de ponto flutuante.
+- Saída de cartão cai na fatura certa pelo dia de fechamento, com prévia
+  do vencimento; mudar fechamento/vencimento move compras não pagas.
+- Edição de repetição/parcelamento com escopo: só este, este e os
+  próximos ou todos.
+- Categorias com adicionar, renomear (atualiza lançamentos), excluir da
+  lista e reordenar por setas.
+
+### Mantido
+- As 6 abas (Início, Mês, Cartões, Investir, Ano, Gráfico), lançamentos
+  com Pix/boleto copiar, selo ★ Prioridade, repetir/parcelar, cartões
+  com limite e pagar fatura, investimentos com aporte/saldo/rendimento/
+  metas, máscara de moeda brasileira, modo escuro automático e
+  100% offline, sem permissão de internet, começando vazio.
 
 ## [0.1.0] — 2026-12-19
 
