@@ -4,17 +4,32 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 
 /*
  * Persistência local com DataStore (Preferences): os dados inteiros viram um
- * JSON guardado só no aparelho. É a opção mais simples e robusta para o
- * tamanho atual do app (uma pessoa, poucos milhares de lançamentos no
- * máximo) e dispensa gerar código de banco (Room/kapt). Se um dia o volume
- * crescer, migrar para Room é o caminho natural.
+ * JSON guardado só no aparelho, cifrado com AES-GCM e chave no Android
+ * Keystore (ver Cripto.kt — auditoria M1). É a opção mais simples e robusta
+ * para o tamanho atual do app (uma pessoa, poucos milhares de lançamentos
+ * no máximo) e dispensa gerar código de banco (Room/kapt). Se um dia o
+ * volume crescer, migrar para Room é o caminho natural.
+ *
+ * Migração: versões antigas guardavam o JSON em texto claro (começando com
+ * '{'). Esse formato continua sendo lido normalmente e a próxima escrita já
+ * grava cifrado — sem o usuário perceber nada.
+ *
+ * Corrupção (auditoria B3): se o conteúdo guardado não decifrar ou não for
+ * um JSON válido, ele NÃO é apagado em silêncio. A cópia bruta é preservada
+ * numa chave separada (dados_corrompidos_<timestamp>), o app abre vazio e
+ * [avisoDadosCorrompidos] sinaliza para a UI avisar o usuário. A chave
+ * principal só é sobrescrita quando o usuário salvar algo novo.
  */
 
 private val Context.dataStore by preferencesDataStore(name = "monevo")
@@ -22,12 +37,64 @@ private val CHAVE_DADOS = stringPreferencesKey("dados_v2")
 
 class Store(private val context: Context) {
 
+    private val _avisoDadosCorrompidos = MutableStateFlow(false)
+
+    /** True quando houve corrupção preservada nesta sessão (para a UI avisar). */
+    val avisoDadosCorrompidos: StateFlow<Boolean> = _avisoDadosCorrompidos.asStateFlow()
+
+    /**
+     * Conteúdo corrompido já preservado nesta sessão. Sem esta trava, o
+     * edit() da preservação dispararia uma nova emissão com o mesmo conteúdo
+     * corrompido, que preservaria de novo, em loop.
+     */
+    @Volatile
+    private var corrompidoJaPreservado: String? = null
+
     val dados: Flow<Dados> = context.dataStore.data.map { prefs ->
-        prefs[CHAVE_DADOS]?.let { decodificar(it) } ?: Dados()
+        val bruto = prefs[CHAVE_DADOS]
+        if (bruto.isNullOrEmpty()) {
+            Dados()
+        } else {
+            try {
+                val json = when {
+                    Cripto.estaCifrado(bruto) -> Cripto.decifrar(bruto)
+                    bruto.trimStart().startsWith("{") -> bruto // formato antigo, texto claro
+                    else -> throw IllegalStateException("formato de dados desconhecido")
+                }
+                decodificar(json)
+            } catch (e: Exception) {
+                preservarCorrompido(bruto)
+                Dados()
+            }
+        }
     }
 
     suspend fun salvar(dados: Dados) {
-        context.dataStore.edit { it[CHAVE_DADOS] = codificar(dados) }
+        // Cifra antes de abrir a edição: se a criptografia falhar, a exceção
+        // sobe e nada é gravado — nunca cair para texto claro como fallback.
+        val gravado = Cripto.cifrar(codificar(dados))
+        context.dataStore.edit { it[CHAVE_DADOS] = gravado }
+    }
+
+    /** Guarda a cópia bruta do conteúdo ilegível e sinaliza para a UI. */
+    private suspend fun preservarCorrompido(bruto: String) {
+        _avisoDadosCorrompidos.value = true
+        synchronized(this) {
+            if (corrompidoJaPreservado == bruto) return
+            corrompidoJaPreservado = bruto
+        }
+        try {
+            val chave = stringPreferencesKey("dados_corrompidos_${System.currentTimeMillis()}")
+            context.dataStore.edit { it[chave] = bruto }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Não derruba a leitura dos dados por falha ao preservar; libera
+            // a trava para tentar de novo numa próxima emissão.
+            synchronized(this) {
+                if (corrompidoJaPreservado == bruto) corrompidoJaPreservado = null
+            }
+        }
     }
 }
 
@@ -91,6 +158,9 @@ private fun codificar(d: Dados): String {
     o.put("categoriasReceita", JSONArray(d.categoriasReceita))
     o.put("categoriasDespesa", JSONArray(d.categoriasDespesa))
     o.put("categoriasCartao", JSONArray(d.categoriasCartao))
+    o.put("bloqueioBiometria", d.bloqueioBiometria)
+    o.put("protecaoTela", d.protecaoTela)
+    o.put("ocultarValores", d.ocultarValores)
     return o.toString()
 }
 
@@ -100,7 +170,12 @@ private fun JSONObject.optStringOrNull(nome: String): String? =
 private fun JSONArray.paraListaStrings(): List<String> =
     (0 until length()).map { optString(it) }.filter { it.isNotEmpty() }
 
-private fun decodificar(bruto: String): Dados = try {
+/**
+ * Decodifica o JSON. Lança exceção se estiver corrompido — quem chama
+ * (Store.dados) preserva a cópia bruta e sinaliza, em vez de apagar em
+ * silêncio como antes (auditoria B3).
+ */
+private fun decodificar(bruto: String): Dados {
     val o = JSONObject(bruto)
     val lancamentos = mutableListOf<Lancamento>()
     val arrL = o.optJSONArray("lancamentos") ?: JSONArray()
@@ -160,7 +235,7 @@ private fun decodificar(bruto: String): Dados = try {
         )
     }
     val padrao = Dados()
-    Dados(
+    return Dados(
         saldoInicialCentavos = o.optLong("saldoInicial"),
         limiteContaVariavelCentavos = o.optLong("limiteContaVariavel"),
         lancamentos = lancamentos,
@@ -172,7 +247,9 @@ private fun decodificar(bruto: String): Dados = try {
             ?.ifEmpty { padrao.categoriasDespesa } ?: padrao.categoriasDespesa,
         categoriasCartao = o.optJSONArray("categoriasCartao")?.paraListaStrings()
             ?.ifEmpty { padrao.categoriasCartao } ?: padrao.categoriasCartao,
+        // Dados antigos não têm estes campos: valem os padrões do modelo.
+        bloqueioBiometria = o.optBoolean("bloqueioBiometria", padrao.bloqueioBiometria),
+        protecaoTela = o.optBoolean("protecaoTela", padrao.protecaoTela),
+        ocultarValores = o.optBoolean("ocultarValores", padrao.ocultarValores),
     )
-} catch (e: Exception) {
-    Dados() // JSON corrompido: começa vazio em vez de quebrar
 }

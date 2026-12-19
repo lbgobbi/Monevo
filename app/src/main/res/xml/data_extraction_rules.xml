@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auditoria A1: nenhum dado do Monevo sai do aparelho.
+     Exclui TODOS os domínios tanto do backup na nuvem (Google Drive)
+     quanto da transferência aparelho -> aparelho (Android 12+).
+     Junto com android:allowBackup="false" no manifesto, é o que torna
+     verdade a promessa "dados só no seu aparelho". -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

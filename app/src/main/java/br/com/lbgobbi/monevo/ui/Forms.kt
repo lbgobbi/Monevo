@@ -36,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -102,10 +103,12 @@ private fun CampoTexto(
     valor: String,
     aoMudar: (String) -> Unit,
     placeholder: String = "",
+    // B2: teto de tamanho para texto colado nao inchar o JSON guardado.
+    limite: Int = 80,
 ) {
     OutlinedTextField(
         value = valor,
-        onValueChange = aoMudar,
+        onValueChange = { aoMudar(it.take(limite)) },
         label = { Text(rotulo) },
         placeholder = { Text(placeholder) },
         singleLine = true,
@@ -168,7 +171,7 @@ private fun CampoCategoria(
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = valor,
-            onValueChange = aoMudar,
+            onValueChange = { aoMudar(it.take(80)) },
             label = { Text("Categoria") },
             placeholder = { Text("Categoria (nova entra na lista)") },
             singleLine = true,
@@ -339,7 +342,7 @@ fun FolhaLancamento(
         )
         CampoCategoria(categorias, categoria) { categoria = it }
         CampoTexto("Chave Pix / código do boleto (opcional)", pix, { pix = it },
-            "Cole aqui para copiar depois")
+            "Cole aqui para copiar depois", limite = 200)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = pago, onCheckedChange = { pago = it })
             Text(
@@ -637,12 +640,35 @@ fun FolhaAjustes(
     var limiteVariavel by remember {
         mutableLongStateOf(dados.limiteContaVariavelCentavos)
     }
+    var bloqueioBiometria by remember { mutableStateOf(dados.bloqueioBiometria) }
+    var protecaoTela by remember { mutableStateOf(dados.protecaoTela) }
+    var ocultarValores by remember { mutableStateOf(dados.ocultarValores) }
     var receita by remember { mutableStateOf(dados.categoriasReceita) }
     var despesa by remember { mutableStateOf(dados.categoriasDespesa) }
     var cartao by remember { mutableStateOf(dados.categoriasCartao) }
     // Renomeações para aplicar nos lançamentos ao salvar: (antiga, nova, tipo)
     var renomeacoes by remember {
         mutableStateOf<List<Triple<String, String, TipoLancamento?>>>(emptyList())
+    }
+
+    @Composable
+    fun interruptor(
+        titulo: String,
+        descricao: String,
+        ligado: Boolean,
+        aoMudar: (Boolean) -> Unit,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(titulo, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    descricao,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = ligado, onCheckedChange = aoMudar)
+        }
     }
 
     @Composable
@@ -696,7 +722,7 @@ fun FolhaAjustes(
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = nova,
-                onValueChange = { nova = it },
+                onValueChange = { nova = it.take(80) },
                 label = { Text("Nova categoria") },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
@@ -719,7 +745,7 @@ fun FolhaAjustes(
                 text = {
                     OutlinedTextField(
                         value = textoRenomear,
-                        onValueChange = { textoRenomear = it },
+                        onValueChange = { textoRenomear = it.take(80) },
                         label = { Text("Novo nome") },
                         singleLine = true,
                     )
@@ -743,6 +769,37 @@ fun FolhaAjustes(
     }
 
     Folha(titulo = "Ajustes", aoFechar = aoFechar) {
+        Text(
+            "Privacidade",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        interruptor(
+            titulo = "Bloqueio por biometria ou PIN",
+            descricao = "Pede biometria ou o PIN, padrão ou senha do " +
+                "aparelho ao abrir o Monevo e ao voltar depois de mais de " +
+                "30 segundos fora do app. Se o aparelho não tiver PIN nem " +
+                "biometria cadastrados, o app avisa e deixa entrar.",
+            ligado = bloqueioBiometria,
+            aoMudar = { bloqueioBiometria = it },
+        )
+        interruptor(
+            titulo = "Proteção de tela",
+            descricao = "Impede prints, gravação de tela e a prévia do " +
+                "Monevo na tela de recentes. Atenção: com isso ligado, " +
+                "você também não consegue tirar print do app.",
+            ligado = protecaoTela,
+            aoMudar = { protecaoTela = it },
+        )
+        interruptor(
+            titulo = "Ocultar valores",
+            descricao = "Mostra os valores como R$ •••• nas telas. Dá para " +
+                "alternar rápido no olho da barra superior. Nos " +
+                "formulários de edição o valor continua visível, para " +
+                "você conferir o que está digitando.",
+            ligado = ocultarValores,
+            aoMudar = { ocultarValores = it },
+        )
         CampoMoeda("Saldo inicial na conta", saldoInicial, { saldoInicial = it })
         CampoMoeda("Limite da Conta variável", limiteVariavel, { limiteVariavel = it })
         Text(
@@ -774,6 +831,9 @@ fun FolhaAjustes(
                 }
                 aoSalvar(
                     dados.copy(
+                        bloqueioBiometria = bloqueioBiometria,
+                        protecaoTela = protecaoTela,
+                        ocultarValores = ocultarValores,
                         saldoInicialCentavos = saldoInicial,
                         limiteContaVariavelCentavos = limiteVariavel,
                         categoriasReceita = receita,

@@ -1,5 +1,10 @@
 package br.com.lbgobbi.monevo.ui
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,7 +28,10 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,8 +49,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,9 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.lbgobbi.monevo.data.Cartao
@@ -89,7 +97,15 @@ class EstadoApp(private val store: Store, inicial: Dados) {
 
     fun atualizar(scope: kotlinx.coroutines.CoroutineScope, novos: Dados) {
         dados = novos
-        scope.launch { store.salvar(novos) }
+        scope.launch {
+            try {
+                store.salvar(novos)
+            } catch (e: Exception) {
+                // Falha ao gravar (ex.: Keystore): não derruba o app; os dados
+                // seguem em memória e a próxima alteração tenta de novo.
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }
+        }
     }
 }
 
@@ -100,8 +116,8 @@ fun MonevoApp() {
     val store = remember { Store(context.applicationContext) }
     val scope = rememberCoroutineScope()
     val dadosCarregados by store.dados.collectAsState(initial = null)
+    val avisoDadosCorrompidos by store.avisoDadosCorrompidos.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    val clipboard = LocalClipboardManager.current
 
     var aba by remember { mutableStateOf(Aba.INICIO) }
     val hoje = remember { LocalDate.now() }
@@ -116,6 +132,7 @@ fun MonevoApp() {
     var novoInvestimento by remember { mutableStateOf(false) }
     var atualizarInvestimentoId by remember { mutableStateOf<String?>(null) }
     var ajustesAbertos by remember { mutableStateOf(false) }
+    var avisoCorrompidosVisto by remember { mutableStateOf(false) }
 
     val dados = dadosCarregados
     if (dados == null) {
@@ -136,7 +153,17 @@ fun MonevoApp() {
         scope.launch { snackbar.showSnackbar(msg) }
     }
     fun copiarPix(texto: String) {
-        clipboard.setText(AnnotatedString(texto))
+        // M3: ClipboardManager do sistema (nao o do Compose) para marcar o
+        // clip como sensivel no Android 13+ (API 33): assim a chave Pix /
+        // codigo do boleto nao aparece na previa da area de transferencia.
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val clip = ClipData.newPlainText("Pix/boleto", texto)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            clip.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
+        }
+        clipboard.setPrimaryClip(clip)
         aviso("Pix/boleto copiado")
     }
     fun alternarPago(l: Lancamento) {
@@ -149,169 +176,204 @@ fun MonevoApp() {
         )
     }
 
-    BackHandler(enabled = aba != Aba.INICIO) { aba = Aba.INICIO }
+    CompositionLocalProvider(LocalOcultarValores provides d.ocultarValores) {
+        BackHandler(enabled = aba != Aba.INICIO) { aba = Aba.INICIO }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text("Monevo", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = {
-                        mes--; if (mes < 0) { mes = 11; ano-- }
-                    }) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = "Mês anterior")
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            topBar = {
+                TopAppBar(
+                    title = { Text("Monevo", fontWeight = FontWeight.Bold) },
+                    actions = {
+                        IconButton(onClick = {
+                            mes--; if (mes < 0) { mes = 11; ano-- }
+                        }) {
+                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Mês anterior")
+                        }
+                        Text(
+                            "${MESES[mes].take(3)} / $ano",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        IconButton(onClick = {
+                            mes++; if (mes > 11) { mes = 0; ano++ }
+                        }) {
+                            Icon(Icons.Filled.ChevronRight, contentDescription = "Próximo mês")
+                        }
+                        if (mes != hoje.monthValue - 1 || ano != hoje.year) {
+                            OutlinedButton(onClick = {
+                                mes = hoje.monthValue - 1; ano = hoje.year
+                            }) { Text("Hoje") }
+                        }
+                        IconButton(onClick = {
+                            salvar(d.copy(ocultarValores = !d.ocultarValores))
+                        }) {
+                            Icon(
+                                if (d.ocultarValores) Icons.Filled.VisibilityOff
+                                else Icons.Filled.Visibility,
+                                contentDescription = if (d.ocultarValores) {
+                                    "Mostrar valores"
+                                } else {
+                                    "Ocultar valores"
+                                },
+                            )
+                        }
+                        IconButton(onClick = { ajustesAbertos = true }) {
+                            Icon(Icons.Filled.Settings, contentDescription = "Ajustes e categorias")
+                        }
+                    },
+                )
+            },
+            bottomBar = {
+                NavigationBar {
+                    Aba.entries.forEach { a ->
+                        NavigationBarItem(
+                            selected = aba == a,
+                            onClick = { aba = a },
+                            icon = { Icon(a.icone, contentDescription = a.rotulo) },
+                            label = { Text(a.rotulo) },
+                        )
                     }
-                    Text(
-                        "${MESES[mes].take(3)} / $ano",
-                        style = MaterialTheme.typography.titleSmall,
+                }
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { novoLancamento = TipoLancamento.DESPESA to null }
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = "Novo lançamento")
+                }
+            },
+        ) { padding ->
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                when (aba) {
+                    Aba.INICIO -> TelaInicio(
+                        d, mes, ano,
+                        aoAlternarPago = ::alternarPago,
+                        aoEditar = { lancamentoEditando = it },
+                        aoCopiarPix = ::copiarPix,
+                        aoAbrirAjustes = { ajustesAbertos = true },
                     )
-                    IconButton(onClick = {
-                        mes++; if (mes > 11) { mes = 0; ano++ }
-                    }) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "Próximo mês")
-                    }
-                    if (mes != hoje.monthValue - 1 || ano != hoje.year) {
-                        OutlinedButton(onClick = {
-                            mes = hoje.monthValue - 1; ano = hoje.year
-                        }) { Text("Hoje") }
-                    }
-                    IconButton(onClick = { ajustesAbertos = true }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Ajustes e categorias")
+                    Aba.MES -> TelaMes(
+                        d, mes, ano,
+                        aoAlternarPago = ::alternarPago,
+                        aoEditar = { lancamentoEditando = it },
+                        aoCopiarPix = ::copiarPix,
+                    )
+                    Aba.CARTOES -> TelaCartoes(
+                        d, mes, ano,
+                        aoAlternarPago = ::alternarPago,
+                        aoEditarLancamento = { lancamentoEditando = it },
+                        aoCopiarPix = ::copiarPix,
+                        aoNovoCartao = { novoCartao = true },
+                        aoEditarCartao = { cartaoEditando = it },
+                        aoRegistrarSaida = { novoLancamento = TipoLancamento.DESPESA to it.id },
+                        aoPagarFatura = { cartao ->
+                            val ids = faturaDoCartao(d, cartao, mes, ano).map { it.id }.toSet()
+                            salvar(
+                                d.copy(
+                                    lancamentos = d.lancamentos.map {
+                                        if (it.id in ids) it.copy(pago = true) else it
+                                    }
+                                )
+                            )
+                            aviso("Fatura paga")
+                        },
+                    )
+                    Aba.INVESTIR -> TelaInvestir(
+                        d,
+                        aoNovo = { novoInvestimento = true },
+                        aoAtualizar = { atualizarInvestimentoId = it },
+                    )
+                    Aba.ANO -> TelaAno(d, ano)
+                    Aba.GRAFICO -> TelaGrafico(d, mes, ano)
+                }
+            }
+        }
+
+        // ---- folhas ----
+        val editando = lancamentoEditando
+        val novo = novoLancamento
+        if (editando != null || novo != null) {
+            FolhaLancamento(
+                dados = d,
+                existente = editando,
+                tipoInicial = novo?.first ?: TipoLancamento.DESPESA,
+                cartaoIdInicial = novo?.second,
+                aoFechar = { lancamentoEditando = null; novoLancamento = null },
+                aoSalvar = { novos ->
+                    salvar(novos)
+                    lancamentoEditando = null; novoLancamento = null
+                    aviso("Salvo")
+                },
+                aoCopiarPix = ::copiarPix,
+            )
+        }
+        if (novoCartao || cartaoEditando != null) {
+            FolhaCartao(
+                dados = d,
+                existente = cartaoEditando,
+                aoFechar = { novoCartao = false; cartaoEditando = null },
+                aoSalvar = { novos ->
+                    salvar(novos)
+                    novoCartao = false; cartaoEditando = null
+                    aviso("Cartão salvo")
+                },
+            )
+        }
+        if (novoInvestimento) {
+            FolhaInvestimento(
+                dados = d,
+                aoFechar = { novoInvestimento = false },
+                aoSalvar = { novos ->
+                    salvar(novos); novoInvestimento = false; aviso("Investimento criado")
+                },
+            )
+        }
+        val invId = atualizarInvestimentoId
+        if (invId != null) {
+            FolhaAtualizarInvestimento(
+                dados = d,
+                investimentoId = invId,
+                mes = mes,
+                ano = ano,
+                aoFechar = { atualizarInvestimentoId = null },
+                aoSalvar = { novos ->
+                    salvar(novos); atualizarInvestimentoId = null; aviso("Atualizado")
+                },
+            )
+        }
+        if (ajustesAbertos) {
+            FolhaAjustes(
+                dados = d,
+                aoFechar = { ajustesAbertos = false },
+                aoSalvar = { novos ->
+                    salvar(novos); ajustesAbertos = false; aviso("Ajustes salvos")
+                },
+            )
+        }
+        if (avisoDadosCorrompidos && !avisoCorrompidosVisto) {
+            AlertDialog(
+                onDismissRequest = { avisoCorrompidosVisto = true },
+                title = { Text("Dados ilegíveis preservados") },
+                text = {
+                    Text(
+                        "Uma cópia dos dados que não puderam ser lidos foi " +
+                            "preservada no aparelho, para não se perder de " +
+                            "vez. Confira se está faltando algum lançamento; " +
+                            "se estiver, não apague os dados do app nas " +
+                            "configurações do Android."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { avisoCorrompidosVisto = true }) {
+                        Text("Entendi")
                     }
                 },
             )
-        },
-        bottomBar = {
-            NavigationBar {
-                Aba.entries.forEach { a ->
-                    NavigationBarItem(
-                        selected = aba == a,
-                        onClick = { aba = a },
-                        icon = { Icon(a.icone, contentDescription = a.rotulo) },
-                        label = { Text(a.rotulo) },
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { novoLancamento = TipoLancamento.DESPESA to null }
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Novo lançamento")
-            }
-        },
-    ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (aba) {
-                Aba.INICIO -> TelaInicio(
-                    d, mes, ano,
-                    aoAlternarPago = ::alternarPago,
-                    aoEditar = { lancamentoEditando = it },
-                    aoCopiarPix = ::copiarPix,
-                    aoAbrirAjustes = { ajustesAbertos = true },
-                )
-                Aba.MES -> TelaMes(
-                    d, mes, ano,
-                    aoAlternarPago = ::alternarPago,
-                    aoEditar = { lancamentoEditando = it },
-                    aoCopiarPix = ::copiarPix,
-                )
-                Aba.CARTOES -> TelaCartoes(
-                    d, mes, ano,
-                    aoAlternarPago = ::alternarPago,
-                    aoEditarLancamento = { lancamentoEditando = it },
-                    aoCopiarPix = ::copiarPix,
-                    aoNovoCartao = { novoCartao = true },
-                    aoEditarCartao = { cartaoEditando = it },
-                    aoRegistrarSaida = { novoLancamento = TipoLancamento.DESPESA to it.id },
-                    aoPagarFatura = { cartao ->
-                        val ids = faturaDoCartao(d, cartao, mes, ano).map { it.id }.toSet()
-                        salvar(
-                            d.copy(
-                                lancamentos = d.lancamentos.map {
-                                    if (it.id in ids) it.copy(pago = true) else it
-                                }
-                            )
-                        )
-                        aviso("Fatura paga")
-                    },
-                )
-                Aba.INVESTIR -> TelaInvestir(
-                    d,
-                    aoNovo = { novoInvestimento = true },
-                    aoAtualizar = { atualizarInvestimentoId = it },
-                )
-                Aba.ANO -> TelaAno(d, ano)
-                Aba.GRAFICO -> TelaGrafico(d, mes, ano)
-            }
         }
-    }
-
-    // ---- folhas ----
-    val editando = lancamentoEditando
-    val novo = novoLancamento
-    if (editando != null || novo != null) {
-        FolhaLancamento(
-            dados = d,
-            existente = editando,
-            tipoInicial = novo?.first ?: TipoLancamento.DESPESA,
-            cartaoIdInicial = novo?.second,
-            aoFechar = { lancamentoEditando = null; novoLancamento = null },
-            aoSalvar = { novos ->
-                salvar(novos)
-                lancamentoEditando = null; novoLancamento = null
-                aviso("Salvo")
-            },
-            aoCopiarPix = ::copiarPix,
-        )
-    }
-    if (novoCartao || cartaoEditando != null) {
-        FolhaCartao(
-            dados = d,
-            existente = cartaoEditando,
-            aoFechar = { novoCartao = false; cartaoEditando = null },
-            aoSalvar = { novos ->
-                salvar(novos)
-                novoCartao = false; cartaoEditando = null
-                aviso("Cartão salvo")
-            },
-        )
-    }
-    if (novoInvestimento) {
-        FolhaInvestimento(
-            dados = d,
-            aoFechar = { novoInvestimento = false },
-            aoSalvar = { novos ->
-                salvar(novos); novoInvestimento = false; aviso("Investimento criado")
-            },
-        )
-    }
-    val invId = atualizarInvestimentoId
-    if (invId != null) {
-        FolhaAtualizarInvestimento(
-            dados = d,
-            investimentoId = invId,
-            mes = mes,
-            ano = ano,
-            aoFechar = { atualizarInvestimentoId = null },
-            aoSalvar = { novos ->
-                salvar(novos); atualizarInvestimentoId = null; aviso("Atualizado")
-            },
-        )
-    }
-    if (ajustesAbertos) {
-        FolhaAjustes(
-            dados = d,
-            aoFechar = { ajustesAbertos = false },
-            aoSalvar = { novos ->
-                salvar(novos); ajustesAbertos = false; aviso("Ajustes salvos")
-            },
-        )
     }
 }
 
@@ -481,7 +543,7 @@ private fun TelaMes(
         item {
             OutlinedTextField(
                 value = busca,
-                onValueChange = { busca = it },
+                onValueChange = { busca = it.take(80) },
                 label = { Text("Buscar lançamento") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,

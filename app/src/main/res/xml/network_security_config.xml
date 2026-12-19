@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auditoria B1 (defesa em profundidade): o app nem pede permissão de
+     internet, mas a intenção fica registrada — se um dia alguma
+     biblioteca trouxer rede, tráfego em texto claro continua proibido. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

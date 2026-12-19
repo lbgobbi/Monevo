@@ -70,6 +70,12 @@ data class Dados(
     val categoriasCartao: List<String> = listOf(
         "Mercado", "Compras", "Transporte", "Lazer", "Assinaturas", "Outros"
     ),
+    /** Exigir biometria/PIN do aparelho para abrir o app. */
+    val bloqueioBiometria: Boolean = false,
+    /** FLAG_SECURE: bloqueia screenshot e prévia na tela de recentes. */
+    val protecaoTela: Boolean = true,
+    /** Ocultar os valores nas telas (modo "olho fechado"). */
+    val ocultarValores: Boolean = false,
 )
 
 /* ---------- datas ---------- */

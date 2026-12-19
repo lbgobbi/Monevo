@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auditoria A1 (Android 11 e anteriores): equivalente ao
+     data_extraction_rules.xml para o Auto Backup antigo.
+     Exclui TODOS os domínios — nada é copiado para backup. -->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

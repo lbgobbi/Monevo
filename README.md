@@ -8,7 +8,7 @@
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
 e com os seus dados só no seu aparelho.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.2.0-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.2.0)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.2.1-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.2.1)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/lbgobbi/Monevo/releases)
 [![Offline](https://img.shields.io/badge/100%25-offline-01A51E)](#privacidade)
 [![Em breve no F-Droid](https://img.shields.io/badge/F--Droid-em%20breve-lightgrey)](#em-breve)
@@ -73,9 +73,13 @@ e com os seus dados só no seu aparelho.
    fontes desconhecidas” para o navegador ou gerenciador de arquivos).
 3. Pronto: o app abre vazio, sem conta e sem internet.
 
-> Por enquanto o APK é a versão *debug* (assinada com a chave de
-> depuração), ideal para uso pessoal e testes. A assinatura de
-> produção entra quando o app for publicado de verdade.
+> **Assinatura:** desde a v0.2.1 o projeto tem infraestrutura de
+> assinatura de produção (build release com R8, chave só em secrets —
+> ver [Assinatura do APK](#-assinatura-do-apk)). Enquanto a chave não
+> é cadastrada nos secrets, o workflow avisa no log e o APK sai
+> *debug* (chave de teste pública), ideal só para uso pessoal/testes.
+> Confira o arquivo `.sha256` ao lado do APK na release para validar
+> o download.
 
 ### 🔜 Em breve
 
@@ -85,9 +89,17 @@ e com os seus dados só no seu aparelho.
 
 ## 🔒 Privacidade
 
-- **100% offline**: o app nem pede permissão de internet.
+- **100% offline**: o app nem pede permissão de internet, e tráfego
+  em texto claro é proibido por configuração
+  (`res/xml/network_security_config.xml`).
 - **Sem conta e sem servidor**: os dados ficam no armazenamento local
   do aparelho.
+- **Sem backup automático**: o backup do Android está desligado
+  (`allowBackup=false` + regras em `res/xml/` excluindo tudo da nuvem
+  e da transferência entre aparelhos). Seus lançamentos, chaves Pix e
+  códigos de boleto **não** vão para o Google Drive nem para outro
+  celular sozinhos. O outro lado: trocar de aparelho não leva os
+  dados automaticamente.
 - **Código limpo**: nenhum dado financeiro real acompanha o projeto —
   cada instalação começa do zero.
 
@@ -102,20 +114,67 @@ gradle assembleDebug
 
 # O APK sai em:
 # app/build/outputs/apk/debug/app-debug.apk
+
+# Release (minificado com R8). Sem as variáveis de assinatura abaixo,
+# sai SEM assinatura de produção (app-release-unsigned.apk, não instala):
+gradle assembleRelease
 ```
 
 No Android Studio, basta abrir esta pasta como projeto e clicar em ▶
 (Run) ou em *Build → Build APK(s)*.
 
 A cada tag de versão (`v0.1.0`, `v0.2.0`, …), o GitHub Actions compila
-o APK e anexa à release automaticamente — o arquivo do workflow é
-`.github/workflows/build-apk.yml`.
+o APK (com o `.sha256` dele) e anexa à release automaticamente — o
+arquivo do workflow é `.github/workflows/build-apk.yml`, com actions
+fixadas por SHA e permissões mínimas por job. O Dependabot
+(`.github/dependabot.yml`) vigia dependências e actions semanalmente,
+só propondo PRs para revisão.
+
+## 🔏 Assinatura do APK
+
+O APK de produção é assinado com uma chave própria (keystore), que
+**nunca** entra no repositório: o Gradle lê tudo de variáveis de
+ambiente e o GitHub Actions lê dos *secrets* do repositório
+(*Settings → Secrets and variables → Actions*).
+
+| Secret | O que é |
+|---|---|
+| `KEYSTORE_BASE64` | O arquivo `.jks` codificado em base64 (uma linha só) |
+| `KEYSTORE_PASSWORD` | Senha do keystore |
+| `KEY_ALIAS` | Alias da chave dentro do keystore |
+| `KEY_PASSWORD` | Senha da chave |
+
+Com os 4 secrets cadastrados, o workflow decodifica o keystore num
+arquivo temporário, exporta `KEYSTORE_PATH` e publica o
+`assembleRelease` assinado. **Sem os secrets**, ele avisa bem visível
+no log/resumo e gera o APK *debug* (transição da v0.2.1, para não
+quebrar a release antes do cadastro) — cadastre a chave e gere uma
+nova tag para o primeiro release assinado de verdade.
+
+Para gerar a chave (uma única vez, na sua máquina):
+
+```bash
+keytool -genkeypair -v -keystore monevo-release.jks -alias monevo \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 monevo-release.jks   # cole a saída no secret KEYSTORE_BASE64
+```
+
+> ⚠️ **Guarde backup do `.jks` e das senhas fora do GitHub** (gerenciador
+> de senhas/cofre). Perder a chave impede atualizar o app já instalado
+> nos aparelhos — só desinstalando e perdendo os dados locais.
+> E atenção na troca debug → produção: como a assinatura muda, quem
+> tem o APK debug instalado precisa desinstalar antes de instalar o
+> assinado (os dados locais se perdem nessa troca única).
+
+Compilando release localmente, as mesmas variáveis valem:
+`KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 
 ## 🗂️ Estrutura do projeto
 
 ```
 app/src/main/
-├── AndroidManifest.xml              # sem permissão de internet, de propósito
+├── AndroidManifest.xml              # sem internet, sem backup, sem cleartext
+├── res/xml/                         # regras de backup/transferência e rede
 └── java/br/com/lbgobbi/monevo/
     ├── MainActivity.kt              # entrada do app (Compose)
     ├── data/
@@ -126,7 +185,8 @@ app/src/main/
         ├── App.kt                   # abas e telas
         ├── Forms.kt                 # folhas de lançamento/cartão/etc.
         └── Components.kt            # máscara de moeda, linhas, cartões
-.github/workflows/build-apk.yml      # gera o APK a cada tag v*
+.github/workflows/build-apk.yml      # gera o APK a cada tag v* (SHA-pinned)
+.github/dependabot.yml               # vigia dependências e actions
 CHANGELOG.md                         # histórico de versões
 ```
 
@@ -149,7 +209,7 @@ anexado à [release](https://github.com/lbgobbi/Monevo/releases).
 
 - [ ] Publicar no **F-Droid**
 - [ ] Adicionar **capturas de tela** neste README
-- [ ] Assinatura de produção do APK
+- [ ] Cadastrar a chave de assinatura nos secrets (infra pronta na v0.2.1)
 - [ ] **Abrir o código** com licença pública quando o app amadurecer
 
 ## 🙏 Agradecimentos

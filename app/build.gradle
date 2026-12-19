@@ -4,6 +4,32 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
+// ---------------------------------------------------------------------------
+// Assinatura de produção (auditoria A2) — lida SÓ de variáveis de ambiente.
+// Nenhuma chave/senha real mora neste arquivo nem no repositório
+// (.gitignore já exclui *.keystore/*.jks).
+//
+//   KEYSTORE_PATH      caminho do arquivo .jks/.keystore
+//                      (no GitHub Actions, o workflow decodifica o secret
+//                      KEYSTORE_BASE64 para um arquivo temporário e
+//                      exporta KEYSTORE_PATH apontando para ele)
+//   KEYSTORE_PASSWORD  senha do keystore
+//   KEY_ALIAS          alias da chave dentro do keystore
+//   KEY_PASSWORD       senha da chave
+//
+// Sem as 4 variáveis, o build release compila SEM assinatura de produção
+// (gera app-release-unsigned.apk, que não instala) — serve para conferir
+// R8/tamanho localmente, nunca para distribuir. O workflow, sem os
+// secrets cadastrados, cai para assembleDebug com aviso no log (transição
+// da v0.2.1); com os secrets, publica o release assinado. Ver README,
+// seção "Assinatura do APK".
+// ---------------------------------------------------------------------------
+def keystorePath = System.getenv('KEYSTORE_PATH')
+def keystorePassword = System.getenv('KEYSTORE_PASSWORD')
+def keyAlias = System.getenv('KEY_ALIAS')
+def keyPassword = System.getenv('KEY_PASSWORD')
+def temAssinaturaProducao = keystorePath && keystorePassword && keyAlias && keyPassword
+
 android {
     namespace 'br.com.lbgobbi.monevo'
     compileSdk 34
@@ -12,14 +38,31 @@ android {
         applicationId "br.com.lbgobbi.monevo"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.2.1"
+    }
+
+    signingConfigs {
+        if (temAssinaturaProducao) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keyAlias
+                keyPassword keyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8 ligado (auditoria A2/B4): minifica, ofusca e remove
+            // código/recursos não usados (inclui ícones extended mortos).
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (temAssinaturaProducao) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     compileOptions {
@@ -40,19 +83,32 @@ android {
 }
 
 dependencies {
-    // Jetpack Compose (BOM fixa versões compatíveis entre si)
+    // Jetpack Compose (BOM fixa versões compatíveis entre si).
+    // BOM mantido em 2024.09.03 nesta rodada: BOMs seguintes puxam
+    // compileSdk/Kotlin mais novos que a matriz atual (AGP 8.5.2 +
+    // Kotlin 2.0.20 + compileSdk 34). Subir junto com AGP/Kotlin/SDK,
+    // numa rodada própria testada — o Dependabot vai propor.
     implementation platform('androidx.compose:compose-bom:2024.09.03')
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-graphics'
-    implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-extended'
+    // Auditoria B4: preview/tooling só no debug, fora do APK de produção.
     debugImplementation 'androidx.compose.ui:ui-tooling'
+    debugImplementation 'androidx.compose.ui:ui-tooling-preview'
 
-    implementation 'androidx.activity:activity-compose:1.9.2'
+    // Atualizações seguras da auditoria M5: só patches dentro da última
+    // linha compatível com compileSdk 34 / AGP 8.5.2 / Kotlin 2.0.20.
+    // Ficaram de fora, de propósito (exigem compileSdk 35+ e/ou AGP/Kotlin
+    // novos): core-ktx 1.15+ (mantido 1.13.1), activity 1.10+,
+    // lifecycle 2.9+, datastore 1.2+, Compose BOM 2025+.
+    implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
-    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+
+    // Bloqueio do app com biometria/PIN do aparelho (auditoria M2).
+    implementation 'androidx.biometric:biometric-ktx:1.1.0'
 
     // Persistência local moderna (substitui o localStorage da WebView)
-    implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation 'androidx.datastore:datastore-preferences:1.1.7'
 }

@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,8 +49,19 @@ val MESES = listOf(
 private val formatoBrl: NumberFormat =
     NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
 
-/** Centavos -> "R$ 1.234,56". */
-fun brl(centavos: Long): String = formatoBrl.format(centavos / 100.0)
+/**
+ * Ocultar valores (B5): quando ligado, todo valor exibido via [brl] vira
+ * "R$ ••••". Provido no topo do MonevoApp a partir de `Dados.ocultarValores`.
+ * Campos de edição (CampoMoeda) não passam por aqui de propósito: quem está
+ * digitando precisa conferir o valor.
+ */
+val LocalOcultarValores = compositionLocalOf { false }
+
+/** Centavos -> "R$ 1.234,56" (ou "R$ ••••" com ocultar valores ligado). */
+@Composable
+fun brl(centavos: Long): String =
+    if (LocalOcultarValores.current) "R$ ••••"
+    else formatoBrl.format(centavos / 100.0)
 
 /** Centavos -> texto da máscara, sem o "R$": 132 -> "1,32". */
 fun mascaraTexto(centavos: Long): String {

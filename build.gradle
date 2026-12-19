@@ -1,5 +1,12 @@
 // Plugins do projeto. Versões estáveis e compatíveis entre si:
 // AGP 8.5.2 + Kotlin 2.0.20 + Gradle 8.9 + Java 17.
+//
+// Auditoria M5 (v0.2.1): AGP/Kotlin/targetSdk NÃO subiram nesta rodada —
+// são uma matriz só (AGP novo pede Gradle/JDK novos; Kotlin novo pede
+// Compose compiler/BOM novos; targetSdk novo muda comportamento do app)
+// e merecem rodada própria, testada no aparelho. O Dependabot
+// (.github/dependabot.yml) vigia Gradle + Actions semanalmente e propõe
+// as atualizações em PRs para revisão manual, sem merge automático.
 plugins {
     id 'com.android.application' version '8.5.2' apply false
     id 'org.jetbrains.kotlin.android' version '2.0.20' apply false

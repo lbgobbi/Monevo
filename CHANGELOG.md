@@ -9,6 +9,53 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 ### A fazer / lapidar aos poucos
 - Resumo em imagem para compartilhar.
 - Reordenar categorias arrastando.
+- Cadastrar a chave de assinatura de produção nos secrets do GitHub
+  (infra pronta na v0.2.1; até lá o workflow avisa e gera APK debug).
+- Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
+  testada (o Dependabot já vigia e propõe).
+
+## [0.2.1] — 2026-12-19
+
+Correções da auditoria de segurança do app (privacidade local e
+distribuição). Sem mudança de recurso para quem usa, além do bloqueio
+opcional do app.
+
+### Segurança
+- **Backup automático desligado**: `allowBackup=false` + regras de
+  extração excluindo tudo do backup na nuvem e da transferência entre
+  aparelhos (`res/xml/data_extraction_rules.xml` e `backup_rules.xml`).
+  Os dados financeiros não saem mais do aparelho nem pelo backup do
+  Android — a promessa "dados só no seu aparelho" agora vale também aí.
+  (Consequência: trocar de celular não leva os dados sozinho.)
+- **Tráfego em texto claro proibido** (`usesCleartextTraffic=false` +
+  `network_security_config`), como defesa em profundidade: o app já
+  não pedia permissão de internet e continua sem pedir.
+- **Infraestrutura de assinatura de produção**: build release com R8
+  (`minifyEnabled` + `shrinkResources`), `signingConfig` lido só de
+  variáveis de ambiente/secrets — nenhuma chave ou senha no código.
+  Com os secrets cadastrados o workflow publica o APK release assinado;
+  sem eles, avisa no log e gera debug (transição, ver README).
+  Cada release passa a trazer também o arquivo `.sha256` do APK.
+- **Workflow endurecido**: actions fixadas por SHA completo,
+  permissões mínimas por job (build só lê; escrita só no job separado
+  que anexa à release, sem acesso aos secrets) e publicação com o
+  `gh` CLI oficial no lugar de action de terceiro.
+- **Dependabot** semanal (Gradle + GitHub Actions), só propondo PRs.
+- Dependências atualizadas dentro do seguro para a matriz atual
+  (activity-compose 1.9.3, lifecycle 2.8.7, datastore 1.1.7) e
+  `androidx.biometric` adicionada para o bloqueio do app.
+  AGP 8.5.2/Kotlin 2.0.20/targetSdk 34 mantidos de propósito nesta
+  rodada (sobem juntos depois, testados).
+- `ui-tooling-preview` saiu do APK de produção (só debug).
+- **Dados criptografados no aparelho** (AES-GCM, chave no Android
+  Keystore), com migração transparente dos dados atuais.
+- **Bloqueio opcional do app** com biometria/PIN do aparelho e
+  **proteção de tela** (bloqueia print e prévia em recentes), nos
+  Ajustes.
+- **Ocultar valores** com o olho na barra superior.
+- Pix/boleto copiado marcado como sensível no clipboard (Android 13+).
+- Limites de tamanho nos campos de texto e, se os dados guardados
+  estiverem ilegíveis, cópia preservada + aviso em vez de apagar calado.
 
 ## [0.2.0] — 2026-12-19
 
