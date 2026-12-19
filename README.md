@@ -8,7 +8,7 @@
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
 e com os seus dados só no seu aparelho.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.1.0-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.1.0)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.2.0-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.2.0)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/lbgobbi/Monevo/releases)
 [![Offline](https://img.shields.io/badge/100%25-offline-01A51E)](#privacidade)
 [![Em breve no F-Droid](https://img.shields.io/badge/F--Droid-em%20breve-lightgrey)](#em-breve)
@@ -53,7 +53,10 @@ e com os seus dados só no seu aparelho.
 - 📋 **Pix/boleto** guardado junto da conta, com botão de copiar.
 - ⌨️ **Máscara de moeda brasileira** da direita para a esquerda:
   digitar `1` vira `0,01`, `3` vira `0,13`, `2` vira `1,32`.
-- 🌙 **Modo escuro automático**, seguindo o sistema, com visual suave.
+- 🎨 **Material You** — visual Material 3 do Google em tudo (abas,
+  cartões, botões, folhas e ícones Material), com as cores do papel de
+  parede no Android 12+ e verde da logo como reserva.
+- 🌙 **Modo escuro automático**, seguindo o sistema.
 
 ## ⬇️ Baixar agora
 
@@ -112,19 +115,24 @@ o APK e anexa à release automaticamente — o arquivo do workflow é
 
 ```
 app/src/main/
-├── AndroidManifest.xml          # sem permissão de internet, de propósito
-├── java/br/com/lbgobbi/monevo/
-│   └── MainActivity.java        # WebView que roda o app local
-└── assets/
-    ├── index.html               # telas e abas
-    ├── app.css                  # visual soft + modo escuro automático
-    └── app.js                   # regras, cálculos e dados (localStorage)
-.github/workflows/build-apk.yml  # gera o APK a cada tag v*
-CHANGELOG.md                     # histórico de versões
+├── AndroidManifest.xml              # sem permissão de internet, de propósito
+└── java/br/com/lbgobbi/monevo/
+    ├── MainActivity.kt              # entrada do app (Compose)
+    ├── data/
+    │   ├── Model.kt                 # modelos e cálculos (centavos)
+    │   └── Store.kt                 # persistência local (DataStore + JSON)
+    └── ui/
+        ├── Theme.kt                 # Material You (dynamic color)
+        ├── App.kt                   # abas e telas
+        ├── Forms.kt                 # folhas de lançamento/cartão/etc.
+        └── Components.kt            # máscara de moeda, linhas, cartões
+.github/workflows/build-apk.yml      # gera o APK a cada tag v*
+CHANGELOG.md                         # histórico de versões
 ```
 
-A interface é um app web local dentro de uma WebView Android. Isso
-mantém o código simples, rápido de lapidar e fácil de portar no futuro.
+Desde a v0.2.0 o app é **Kotlin + Jetpack Compose + Material 3**
+(Material You): nada de WebView. Os dados ficam num DataStore local,
+só no aparelho.
 
 O ícone do app (carteira branca sobre fundo verde `#01A51E`) é um
 *adaptive icon* em vetor XML (`res/drawable/ic_launcher_foreground.xml`
