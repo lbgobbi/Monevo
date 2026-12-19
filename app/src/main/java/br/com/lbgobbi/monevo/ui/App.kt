@@ -6,14 +6,24 @@ import android.content.ClipboardManager
 import android.os.Build
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -36,7 +46,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +62,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -62,6 +76,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -183,17 +198,34 @@ fun MonevoApp() {
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
-                    title = { Text("Monevo", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            "Monevo",
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                     actions = {
                         IconButton(onClick = {
                             mes--; if (mes < 0) { mes = 11; ano-- }
                         }) {
                             Icon(Icons.Filled.ChevronLeft, contentDescription = "Mês anterior")
                         }
-                        Text(
-                            "${MESES[mes].take(3)} / $ano",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
+                        // Mês/ano dentro de pílula colorida (Expressive).
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                "${MESES[mes].take(3)} / $ano",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
                         IconButton(onClick = {
                             mes++; if (mes > 11) { mes = 0; ano++ }
                         }) {
@@ -224,22 +256,39 @@ fun MonevoApp() {
                 )
             },
             bottomBar = {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ) {
                     Aba.entries.forEach { a ->
                         NavigationBarItem(
                             selected = aba == a,
                             onClick = { aba = a },
                             icon = { Icon(a.icone, contentDescription = a.rotulo) },
                             label = { Text(a.rotulo) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor =
+                                    MaterialTheme.colorScheme.secondaryContainer,
+                                selectedIconColor =
+                                    MaterialTheme.colorScheme.onSecondaryContainer,
+                                selectedTextColor =
+                                    MaterialTheme.colorScheme.onSurface,
+                            ),
                         )
                     }
                 }
             },
             floatingActionButton = {
-                FloatingActionButton(
-                    onClick = { novoLancamento = TipoLancamento.DESPESA to null }
+                LargeFloatingActionButton(
+                    onClick = { novoLancamento = TipoLancamento.DESPESA to null },
+                    shape = RoundedCornerShape(24.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = "Novo lançamento")
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = "Novo lançamento",
+                        modifier = Modifier.size(32.dp),
+                    )
                 }
             },
         ) { padding ->
@@ -248,7 +297,15 @@ fun MonevoApp() {
                     .fillMaxSize()
                     .padding(padding)
             ) {
-                when (aba) {
+                AnimatedContent(
+                    targetState = aba,
+                    transitionSpec = {
+                        (slideInHorizontally { it / 6 } + fadeIn())
+                            .togetherWith(slideOutHorizontally { -it / 6 } + fadeOut())
+                    },
+                    label = "trocaDeAba",
+                ) { abaAtual ->
+                when (abaAtual) {
                     Aba.INICIO -> TelaInicio(
                         d, mes, ano,
                         aoAlternarPago = ::alternarPago,
@@ -289,6 +346,7 @@ fun MonevoApp() {
                     )
                     Aba.ANO -> TelaAno(d, ano)
                     Aba.GRAFICO -> TelaGrafico(d, mes, ano)
+                }
                 }
             }
         }
@@ -379,23 +437,53 @@ fun MonevoApp() {
 
 /* ---------- telas ---------- */
 
+/**
+ * Cartão de saldo Expressive: bloco de cor cheio (primary), valor gigante,
+ * subtítulo em pílula e círculo decorativo — na linha das referências.
+ */
 @Composable
 private fun HeroSaldo(rotulo: String, valor: Long, sub: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(36.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         ),
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(rotulo, style = MaterialTheme.typography.labelLarge)
-            Text(
-                brl(valor),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+        Box {
+            // Círculo decorativo vazando no canto, como nos conceitos.
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 28.dp, y = 28.dp)
+                    .size(120.dp)
+                    .clip(CircleShape)
+                    .background(
+                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
+                    )
             )
-            Text(sub, style = MaterialTheme.typography.bodyMedium)
+            Column(Modifier.padding(24.dp)) {
+                Text(rotulo, style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    brl(valor),
+                    style = MaterialTheme.typography.displayMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onPrimary)
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        sub,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
         }
     }
 }
@@ -431,6 +519,7 @@ private fun TelaInicio(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
+                    shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -454,6 +543,7 @@ private fun TelaInicio(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ),
+                    shape = RoundedCornerShape(28.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
@@ -606,25 +696,28 @@ private fun TelaCartoes(
         if (d.cartoes.isEmpty()) {
             item { CartaoSecao("Cartões") { Vazio("Nenhum cartão cadastrado ainda.") } }
         }
-        items(d.cartoes, key = { it.id }) { c ->
+        items(d.cartoes.withIndex().toList(), key = { it.value.id }) { (indice, c) ->
             val usado = usadoNoCartao(d, c)
             val fracao = if (c.limiteCentavos > 0) {
                 usado.toFloat() / c.limiteCentavos.toFloat()
             } else 0f
             val fatura = faturaDoCartao(d, c, mes, ano)
-            CartaoSecao("${c.nome} · ${c.banco} ${c.bandeira}".trim()) {
+            val (corFundo, corTexto) = corExpressiva(indice + 1)
+            CartaoSecao(
+                "${c.nome} · ${c.banco} ${c.bandeira}".trim(),
+                corContainer = corFundo,
+                corConteudo = corTexto,
+            ) {
                 Text(
                     "Fecha dia ${c.fechamento} · vence dia ${c.vencimento}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(8.dp))
-                BarraProgresso(fracao)
+                BarraProgresso(fracao, cor = corTexto, corTrilha = corTexto.copy(alpha = 0.25f))
                 Text(
                     "Usado ${brl(usado)} de ${brl(c.limiteCentavos)} · " +
                         "disponível ${brl(maxOf(0L, c.limiteCentavos - usado))}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -691,27 +784,30 @@ private fun TelaInvestir(
                 }
             }
         }
-        items(d.investimentos, key = { it.id }) { i ->
+        items(d.investimentos.withIndex().toList(), key = { it.value.id }) { (indice, i) ->
             val us = i.atualizacoes.sortedBy { it.ano * 12 + it.mes }
             val atual = us.lastOrNull()?.saldoCentavos ?: 0L
             val fracao = if (i.metaCentavos > 0) {
                 atual.toFloat() / i.metaCentavos.toFloat()
             } else 0f
-            CartaoSecao(i.nome) {
-                LinhaValor("Saldo atual", atual)
+            val (corFundo, corTexto) = corExpressiva(indice)
+            CartaoSecao(i.nome, corContainer = corFundo, corConteudo = corTexto) {
+                Text(
+                    brl(atual),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
                 if (i.metaCentavos > 0) {
                     Text(
                         "Meta: ${brl(i.metaCentavos)} (${(fracao * 100).toInt()}%)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
                     )
                     Spacer(Modifier.height(6.dp))
-                    BarraProgresso(fracao)
+                    BarraProgresso(fracao, cor = corTexto, corTrilha = corTexto.copy(alpha = 0.25f))
                 } else {
                     Text(
                         "Sem meta definida",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -813,8 +909,9 @@ private fun TelaGrafico(d: Dados, mes: Int, ano: Int) {
             if (itens.isEmpty()) {
                 Vazio("Sem dados neste mês.")
             } else {
-                itens.forEach { (cat, valor) ->
+                itens.forEachIndexed { indice, (cat, valor) ->
                     val fracao = if (total > 0) valor.toFloat() / total.toFloat() else 0f
+                    val (corBarra, _) = corExpressiva(indice)
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -822,7 +919,9 @@ private fun TelaGrafico(d: Dados, mes: Int, ano: Int) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(cat, Modifier.weight(1f))
-                        Column(Modifier.weight(1.4f)) { BarraProgresso(fracao) }
+                        Column(Modifier.weight(1.4f)) {
+                            BarraProgresso(fracao, cor = corBarra)
+                        }
                         Text(
                             "${brl(valor)} · ${(fracao * 100).toInt()}%",
                             Modifier

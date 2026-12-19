@@ -8,7 +8,7 @@
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
 e com os seus dados só no seu aparelho.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.2.1-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.2.1)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.3.0-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.3.0)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/lbgobbi/Monevo/releases)
 [![Offline](https://img.shields.io/badge/100%25-offline-01A51E)](#privacidade)
 [![Em breve no F-Droid](https://img.shields.io/badge/F--Droid-em%20breve-lightgrey)](#em-breve)
@@ -53,7 +53,7 @@ e com os seus dados só no seu aparelho.
 - 📋 **Pix/boleto** guardado junto da conta, com botão de copiar.
 - ⌨️ **Máscara de moeda brasileira** da direita para a esquerda:
   digitar `1` vira `0,01`, `3` vira `0,13`, `2` vira `1,32`.
-- 🎨 **Material You** — visual Material 3 do Google em tudo (abas,
+- 🎨 **Material 3 Expressive** — visual Material 3 do Google em tudo (abas,
   cartões, botões, folhas e ícones Material), com as cores do papel de
   parede no Android 12+ e verde da logo como reserva.
 - 🌙 **Modo escuro automático**, seguindo o sistema.
@@ -181,7 +181,7 @@ app/src/main/
     │   ├── Model.kt                 # modelos e cálculos (centavos)
     │   └── Store.kt                 # persistência local (DataStore + JSON)
     └── ui/
-        ├── Theme.kt                 # Material You (dynamic color)
+        ├── Theme.kt                 # Material 3 Expressive (dynamic color)
         ├── App.kt                   # abas e telas
         ├── Forms.kt                 # folhas de lançamento/cartão/etc.
         └── Components.kt            # máscara de moeda, linhas, cartões
@@ -191,7 +191,7 @@ CHANGELOG.md                         # histórico de versões
 ```
 
 Desde a v0.2.0 o app é **Kotlin + Jetpack Compose + Material 3**
-(Material You): nada de WebView. Os dados ficam num DataStore local,
+(Material 3 Expressive): nada de WebView. Os dados ficam num DataStore local,
 só no aparelho.
 
 O ícone do app (carteira branca sobre fundo verde `#01A51E`) é um

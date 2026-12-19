@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -78,6 +79,8 @@ private fun Folha(
     ModalBottomSheet(
         onDismissRequest = aoFechar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
             Modifier
@@ -89,8 +92,7 @@ private fun Folha(
         ) {
             Text(
                 titulo,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineMedium,
             )
             conteudo()
         }
@@ -112,6 +114,7 @@ private fun CampoTexto(
         label = { Text(rotulo) },
         placeholder = { Text(placeholder) },
         singleLine = true,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -132,7 +135,7 @@ private fun CampoNumero(rotulo: String, valor: Int, aoMudar: (Int) -> Unit) {
 @Composable
 private fun CampoData(rotulo: String, iso: String, aoMudar: (String) -> Unit) {
     var aberto by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { aberto = true }, modifier = Modifier.fillMaxWidth()) {
+    OutlinedButton(onClick = { aberto = true }, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(56.dp)) {
         Icon(Icons.Filled.DateRange, contentDescription = null)
         Text("  $rotulo: ${fmtData(iso)}")
     }
@@ -315,7 +318,7 @@ fun FolhaLancamento(
         titulo = if (existente != null) "Editar lançamento" else "Novo lançamento",
         aoFechar = aoFechar,
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(56.dp)) {
             SegmentedButton(
                 selected = tipo == TipoLancamento.RECEITA,
                 onClick = { tipo = TipoLancamento.RECEITA },
@@ -387,12 +390,14 @@ fun FolhaLancamento(
                     salvar()
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
         ) { Text("Salvar") }
         if (!existente?.pix.isNullOrEmpty()) {
             OutlinedButton(
                 onClick = { aoCopiarPix(existente!!.pix) },
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 Icon(Icons.Filled.ContentCopy, contentDescription = null)
                 Text("  Copiar Pix/boleto")
@@ -407,13 +412,14 @@ fun FolhaLancamento(
                         )
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 Icon(Icons.Filled.Delete, contentDescription = null)
                 Text("  Excluir lançamento")
             }
         }
-        OutlinedButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Cancelar")
         }
     }
@@ -528,13 +534,14 @@ fun FolhaCartao(
                         dados.copy(cartoes = dados.cartoes.filter { it.id != existente.id })
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(50),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
                 Icon(Icons.Filled.Delete, contentDescription = null)
                 Text("  Excluir cartão")
             }
         }
-        OutlinedButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Cancelar")
         }
     }
@@ -572,7 +579,7 @@ fun FolhaInvestimento(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Salvar") }
-        OutlinedButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Cancelar")
         }
     }
@@ -622,7 +629,7 @@ fun FolhaAtualizarInvestimento(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Salvar atualização") }
-        OutlinedButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Cancelar")
         }
     }
@@ -845,7 +852,7 @@ fun FolhaAjustes(
             },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Salvar ajustes") }
-        OutlinedButton(onClick = aoFechar, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text("Cancelar")
         }
     }

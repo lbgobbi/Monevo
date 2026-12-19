@@ -14,6 +14,32 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.3.0] — 2026-12-19
+
+Visual Material 3 Expressive, na linha do Metrolist e das referências
+enviadas pelo Luan.
+
+### Mudado
+- **Material 3 Expressive** (aproximado com shapes/cores/tipografia, pois a
+  biblioteca Material3 atual ainda não expõe as APIs Expressive oficiais):
+  cantos bem arredondados em tudo, tipografia grande e pesada nos valores
+  e títulos, movimento suave entre abas.
+- Cartão de saldo em bloco de cor cheio, valor gigante, subtítulo em
+  pílula e círculo decorativo.
+- Cards de metas/investimentos e cartões em blocos coloridos rotativos
+  (verde, roxo, rosa dos containers do tema).
+- Ícones de lançamento dentro de formas coloridas; chips em pílula;
+  barras de progresso grossas, arredondadas e animadas; gráfico com
+  barras coloridas por categoria.
+- FAB grande arredondado, mês/ano em pílula na barra superior, folhas
+  com topo de 36dp, botões altos em pílula e campos arredondados.
+- Dynamic color continua como base no Android 12+; modo claro e escuro.
+
+### Mantido
+- Todas as funcionalidades e dados: 6 abas, lançamentos, cartões,
+  investimentos/metas, categorias e a privacidade da v0.2.1
+  (criptografia, bloqueio, ocultar valores, proteção de tela).
+
 ## [0.2.1] — 2026-12-19
 
 Correções da auditoria de segurança do app (privacidade local e
