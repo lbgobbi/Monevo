@@ -1,9 +1,7 @@
 <div align="center">
 
-<!-- Logo do Monevo: carteira branca sobre fundo verde (#01A51E).
-     A imagem original (design/logo.png, 1628×1628) ainda não está no
-     repositório; quando subir, trocar este bloco por:
-     <img src="design/logo.png" alt="Logo do Monevo" width="160" /> -->
+<img src="Monevo_icon.png" alt="Logo do Monevo" width="160" />
+
 <h1>💚 Monevo</h1>
 
 **App financeiro pessoal para Android, em português e reais (R$)** —
