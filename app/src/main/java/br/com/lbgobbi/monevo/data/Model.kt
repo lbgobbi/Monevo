@@ -12,6 +12,16 @@ import java.util.UUID
 
 enum class TipoLancamento { RECEITA, DESPESA }
 
+/** Modo claro/escuro do tema (Ajustes > Aparência). Padrão: seguir o celular. */
+enum class ModoTema { SISTEMA, CLARO, ESCURO }
+
+/**
+ * Fonte da cor do tema (Ajustes > Aparência): MATERIAL_YOU usa as cores
+ * dinâmicas do Android (papel de parede, Android 12+); as demais são
+ * cores-semente predefinidas, das quais a paleta inteira é gerada.
+ */
+enum class CorTema { MATERIAL_YOU, VERDE, ROXO, AZUL, ROSA, LARANJA, VERMELHO, TURQUESA }
+
 data class Lancamento(
     val id: String = UUID.randomUUID().toString(),
     val tipo: TipoLancamento,
@@ -76,6 +86,10 @@ data class Dados(
     val protecaoTela: Boolean = true,
     /** Ocultar os valores nas telas (modo "olho fechado"). */
     val ocultarValores: Boolean = false,
+    /** Claro/escuro: seguir o celular (padrão), forçar claro ou escuro. */
+    val temaModo: ModoTema = ModoTema.SISTEMA,
+    /** Material You (cores do Android) ou uma cor predefinida. */
+    val temaCor: CorTema = CorTema.MATERIAL_YOU,
 )
 
 /* ---------- datas ---------- */

@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import br.com.lbgobbi.monevo.data.CorTema
+import br.com.lbgobbi.monevo.data.ModoTema
 import br.com.lbgobbi.monevo.data.Store
 import br.com.lbgobbi.monevo.ui.MonevoApp
 import br.com.lbgobbi.monevo.ui.MonevoTheme
@@ -63,6 +65,10 @@ class MainActivity : FragmentActivity() {
     private var bloqueioAtivo by mutableStateOf(false)
     private var desbloqueado by mutableStateOf(false)
     private var mensagemErro by mutableStateOf<String?>(null)
+    // Aparência (Ajustes): padrão seguir o celular + Material You, até as
+    // preferências carregarem; muda na hora quando o usuário escolhe.
+    private var temaModo by mutableStateOf(ModoTema.SISTEMA)
+    private var temaCor by mutableStateOf(CorTema.MATERIAL_YOU)
     private var avisoSemBloqueio by mutableStateOf<String?>(null)
 
     private var promptEmAndamento = false
@@ -87,6 +93,8 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             store.dados.collect { dados ->
                 aplicarProtecaoTela(dados.protecaoTela)
+                temaModo = dados.temaModo
+                temaCor = dados.temaCor
                 val anterior = bloqueioAnterior
                 bloqueioAnterior = dados.bloqueioBiometria
                 bloqueioAtivo = dados.bloqueioBiometria
@@ -105,7 +113,7 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            MonevoTheme {
+            MonevoTheme(modo = temaModo, cor = temaCor) {
                 val precisaDesbloquear =
                     configCarregada && bloqueioAtivo && !desbloqueado
                 LaunchedEffect(precisaDesbloquear) {

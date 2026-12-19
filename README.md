@@ -8,7 +8,7 @@
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
 e com os seus dados só no seu aparelho.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.3.0-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.3.0)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.3.1-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.3.1)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/lbgobbi/Monevo/releases)
 [![Offline](https://img.shields.io/badge/100%25-offline-01A51E)](#privacidade)
 [![Em breve no F-Droid](https://img.shields.io/badge/F--Droid-em%20breve-lightgrey)](#em-breve)
@@ -54,9 +54,11 @@ e com os seus dados só no seu aparelho.
 - ⌨️ **Máscara de moeda brasileira** da direita para a esquerda:
   digitar `1` vira `0,01`, `3` vira `0,13`, `2` vira `1,32`.
 - 🎨 **Material 3 Expressive** — visual Material 3 do Google em tudo (abas,
-  cartões, botões, folhas e ícones Material), com as cores do papel de
-  parede no Android 12+ e verde da logo como reserva.
-- 🌙 **Modo escuro automático**, seguindo o sistema.
+  cartões, botões, folhas e ícones Material).
+- 🌈 **Tema do seu jeito** — nos Ajustes: **Material You** (cores do seu
+  Android/papel de parede, Android 12+) ou uma cor predefinida (verde,
+  roxo, azul, rosa, laranja, vermelho, turquesa) tingindo o app inteiro.
+- 🌙 **Claro, escuro ou seguir o celular** (padrão), aplicado na hora.
 
 ## ⬇️ Baixar agora
 

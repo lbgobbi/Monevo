@@ -1,8 +1,15 @@
 package br.com.lbgobbi.monevo.ui
 
+import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,10 +22,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,14 +61,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.lbgobbi.monevo.data.AtualizacaoInvestimento
 import br.com.lbgobbi.monevo.data.Cartao
+import br.com.lbgobbi.monevo.data.CorTema
 import br.com.lbgobbi.monevo.data.Dados
 import br.com.lbgobbi.monevo.data.Investimento
 import br.com.lbgobbi.monevo.data.Lancamento
+import br.com.lbgobbi.monevo.data.ModoTema
 import br.com.lbgobbi.monevo.data.TipoLancamento
 import br.com.lbgobbi.monevo.data.fmtData
 import br.com.lbgobbi.monevo.data.hojeIso
@@ -637,11 +654,15 @@ fun FolhaAtualizarInvestimento(
 
 /* ---------- ajustes e categorias ---------- */
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolhaAjustes(
     dados: Dados,
     aoFechar: () -> Unit,
     aoSalvar: (Dados) -> Unit,
+    // Tema aplica e salva na hora (sem fechar a folha), para a pessoa
+    // ver a cor/modo mudando enquanto escolhe.
+    aoMudarTema: (Dados) -> Unit = {},
 ) {
     var saldoInicial by remember { mutableLongStateOf(dados.saldoInicialCentavos) }
     var limiteVariavel by remember {
@@ -650,6 +671,8 @@ fun FolhaAjustes(
     var bloqueioBiometria by remember { mutableStateOf(dados.bloqueioBiometria) }
     var protecaoTela by remember { mutableStateOf(dados.protecaoTela) }
     var ocultarValores by remember { mutableStateOf(dados.ocultarValores) }
+    var temaModo by remember { mutableStateOf(dados.temaModo) }
+    var temaCor by remember { mutableStateOf(dados.temaCor) }
     var receita by remember { mutableStateOf(dados.categoriasReceita) }
     var despesa by remember { mutableStateOf(dados.categoriasDespesa) }
     var cartao by remember { mutableStateOf(dados.categoriasCartao) }
@@ -775,7 +798,188 @@ fun FolhaAjustes(
         Spacer(Modifier.height(4.dp))
     }
 
+
+    fun aplicarTema(modo: ModoTema, cor: CorTema) {
+        temaModo = modo
+        temaCor = cor
+        aoMudarTema(dados.copy(temaModo = modo, temaCor = cor))
+    }
+
+    @Composable
+    fun secaoAparencia() {
+        Text(
+            "Aparência",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        // Modo: seguir o celular / claro / escuro, em pílulas segmentadas.
+        val modos = listOf(
+            ModoTema.SISTEMA to "Celular",
+            ModoTema.CLARO to "Claro",
+            ModoTema.ESCURO to "Escuro",
+        )
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+        ) {
+            modos.forEachIndexed { indice, (modo, rotulo) ->
+                SegmentedButton(
+                    selected = temaModo == modo,
+                    onClick = { aplicarTema(modo, temaCor) },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = indice, count = modos.size,
+                    ),
+                ) { Text(rotulo) }
+            }
+        }
+        Text(
+            when (temaModo) {
+                ModoTema.SISTEMA ->
+                    "Segue o celular: modo claro lá, Monevo claro aqui " +
+                        "(e o mesmo no escuro)."
+                ModoTema.CLARO -> "Sempre claro, independente do celular."
+                ModoTema.ESCURO -> "Sempre escuro, independente do celular."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // Material You em destaque: cores dinâmicas do Android.
+        val youSelecionado = temaCor == CorTema.MATERIAL_YOU
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    if (youSelecionado) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    }
+                )
+                .border(
+                    width = if (youSelecionado) 2.dp else 0.dp,
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(28.dp),
+                )
+                .clickable { aplicarTema(temaModo, CorTema.MATERIAL_YOU) }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(
+                    Icons.Filled.Palette,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Material You",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    "Usa as cores do seu Android (papel de parede).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                    Text(
+                        "Neste Android (anterior ao 12) as cores do " +
+                            "aparelho não estão disponíveis; o Monevo " +
+                            "usa o verde Monevo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (youSelecionado) {
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = "Selecionado",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+        // Cores predefinidas: bolinhas com seleção visível.
+        val coresPredefinidas = listOf(
+            CorTema.VERDE to "Verde",
+            CorTema.ROXO to "Roxo",
+            CorTema.AZUL to "Azul",
+            CorTema.ROSA to "Rosa",
+            CorTema.LARANJA to "Laranja",
+            CorTema.VERMELHO to "Vermelho",
+            CorTema.TURQUESA to "Turquesa",
+        )
+        coresPredefinidas.chunked(4).forEach { linha ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                linha.forEach { (cor, rotulo) ->
+                    val selecionada = temaCor == cor
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(72.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .clickable { aplicarTema(temaModo, cor) }
+                            .padding(vertical = 6.dp)
+                            .semantics {
+                                contentDescription =
+                                    "Cor $rotulo" +
+                                        if (selecionada) ", selecionada" else ""
+                            },
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(corSemente(cor) ?: Color.Gray)
+                                .border(
+                                    width = if (selecionada) 3.dp else 0.dp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    shape = CircleShape,
+                                ),
+                        ) {
+                            if (selecionada) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            rotulo,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selecionada) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            "A cor escolhida muda o app inteiro, no claro e no escuro.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
     Folha(titulo = "Ajustes", aoFechar = aoFechar) {
+        secaoAparencia()
         Text(
             "Privacidade",
             style = MaterialTheme.typography.titleMedium,
@@ -841,6 +1045,8 @@ fun FolhaAjustes(
                         bloqueioBiometria = bloqueioBiometria,
                         protecaoTela = protecaoTela,
                         ocultarValores = ocultarValores,
+                        temaModo = temaModo,
+                        temaCor = temaCor,
                         saldoInicialCentavos = saldoInicial,
                         limiteContaVariavelCentavos = limiteVariavel,
                         categoriasReceita = receita,

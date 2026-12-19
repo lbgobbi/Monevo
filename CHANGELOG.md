@@ -14,6 +14,27 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.3.1] — 2026-12-19
+
+Opções de tema completas nos Ajustes (pedido do Luan).
+
+### Adicionado
+- **Aparência nos Ajustes**, aplicando e salvando na hora, sem reiniciar:
+  - **Fonte da cor**: **Material You** (cores dinâmicas do Android/papel
+    de parede, Android 12+) ou cores predefinidas — verde Monevo, roxo,
+    azul, rosa, laranja, vermelho e turquesa. A paleta inteira (blocos
+    Expressive inclusive) é gerada da cor-semente escolhida, no claro
+    e no escuro.
+  - **Modo**: seguir o celular (padrão), sempre claro ou sempre escuro.
+- Em Android anterior ao 12, sem dynamic color, o Material You usa o
+  verde Monevo, com aviso discreto nos Ajustes.
+- Ícones da barra de status/navegação acompanham o modo escolhido.
+
+### Mantido
+- Todas as funcionalidades, dados e a privacidade da v0.2.1; quem não
+  mexer nos Ajustes continua com Material You seguindo o celular,
+  como na v0.3.0.
+
 ## [0.3.0] — 2026-12-19
 
 Visual Material 3 Expressive, na linha do Metrolist e das referências

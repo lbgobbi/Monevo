@@ -407,6 +407,8 @@ fun MonevoApp() {
             FolhaAjustes(
                 dados = d,
                 aoFechar = { ajustesAbertos = false },
+                // Tema aplica e salva na hora, sem fechar os Ajustes.
+                aoMudarTema = { novos -> salvar(novos) },
                 aoSalvar = { novos ->
                     salvar(novos); ajustesAbertos = false; aviso("Ajustes salvos")
                 },
