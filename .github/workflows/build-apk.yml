@@ -43,12 +43,16 @@ jobs:
         id: assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_B64_1: ${{ secrets.KEYSTORE_B64_1 }}
+          KEYSTORE_B64_2: ${{ secrets.KEYSTORE_B64_2 }}
+          KEYSTORE_B64_3: ${{ secrets.KEYSTORE_B64_3 }}
+          KEYSTORE_B64_4: ${{ secrets.KEYSTORE_B64_4 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/monevo-release.keystore"
+            printf '%s%s%s%s' "$KEYSTORE_B64_1" "$KEYSTORE_B64_2" "$KEYSTORE_B64_3" "$KEYSTORE_B64_4" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/monevo-release.keystore"
           wc -c "$RUNNER_TEMP/monevo-release.keystore"
             chmod 600 "$RUNNER_TEMP/monevo-release.keystore"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/monevo-release.keystore" >> "$GITHUB_ENV"
