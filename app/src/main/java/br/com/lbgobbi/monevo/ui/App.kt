@@ -7,12 +7,15 @@ import android.os.Build
 import android.os.PersistableBundle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,20 +24,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -48,12 +50,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -62,7 +61,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -77,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -95,14 +94,19 @@ import br.com.lbgobbi.monevo.data.totaisMes
 import br.com.lbgobbi.monevo.data.usadoNoCartao
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 
 enum class Aba(val rotulo: String, val icone: ImageVector) {
     INICIO("Início", Icons.Filled.Home),
-    MES("Mês", Icons.Filled.CalendarMonth),
-    CARTOES("Cartões", Icons.Filled.CreditCard),
     INVESTIR("Investir", Icons.AutoMirrored.Filled.TrendingUp),
-    ANO("Ano", Icons.Filled.DateRange),
-    GRAFICO("Gráfico", Icons.Filled.BarChart),
+    RESUMO("Resumo", Icons.Filled.BarChart),
+}
+
+/** Seções internas da aba Resumo (absorve Mês/Gráfico/Ano). */
+enum class SecaoResumo(val rotulo: String) {
+    LANCAMENTOS("Lançamentos"),
+    GRAFICO("Gráfico"),
+    ANO("Ano"),
 }
 
 /** Estado da tela + persistência. Toda mudança salva no DataStore. */
@@ -147,6 +151,9 @@ fun MonevoApp() {
     var novoInvestimento by remember { mutableStateOf(false) }
     var atualizarInvestimentoId by remember { mutableStateOf<String?>(null) }
     var ajustesAbertos by remember { mutableStateOf(false) }
+    var cartaoAbertoId by remember { mutableStateOf<String?>(null) }
+    var escolhaNovoAberta by remember { mutableStateOf(false) }
+    var secaoResumo by remember { mutableStateOf(SecaoResumo.LANCAMENTOS) }
     var avisoCorrompidosVisto by remember { mutableStateOf(false) }
 
     val dados = dadosCarregados
@@ -192,7 +199,13 @@ fun MonevoApp() {
     }
 
     CompositionLocalProvider(LocalOcultarValores provides d.ocultarValores) {
-        BackHandler(enabled = aba != Aba.INICIO) { aba = Aba.INICIO }
+        BackHandler(enabled = cartaoAbertoId != null || aba != Aba.INICIO) {
+            if (cartaoAbertoId != null) cartaoAbertoId = null else aba = Aba.INICIO
+        }
+        fun mudarMes(delta: Int) {
+            val ym = YearMonth.of(ano, mes + 1).plusMonths(delta.toLong())
+            mes = ym.monthValue - 1; ano = ym.year
+        }
 
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
@@ -208,34 +221,6 @@ fun MonevoApp() {
                         containerColor = MaterialTheme.colorScheme.surface,
                     ),
                     actions = {
-                        IconButton(onClick = {
-                            mes--; if (mes < 0) { mes = 11; ano-- }
-                        }) {
-                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Mês anterior")
-                        }
-                        // Mês/ano dentro de pílula colorida (Expressive).
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.secondaryContainer)
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                "${MESES[mes].take(3)} / $ano",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                        IconButton(onClick = {
-                            mes++; if (mes > 11) { mes = 0; ano++ }
-                        }) {
-                            Icon(Icons.Filled.ChevronRight, contentDescription = "Próximo mês")
-                        }
-                        if (mes != hoje.monthValue - 1 || ano != hoje.year) {
-                            OutlinedButton(onClick = {
-                                mes = hoje.monthValue - 1; ano = hoje.year
-                            }) { Text("Hoje") }
-                        }
                         IconButton(onClick = {
                             salvar(d.copy(ocultarValores = !d.ocultarValores))
                         }) {
@@ -256,40 +241,11 @@ fun MonevoApp() {
                 )
             },
             bottomBar = {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    Aba.entries.forEach { a ->
-                        NavigationBarItem(
-                            selected = aba == a,
-                            onClick = { aba = a },
-                            icon = { Icon(a.icone, contentDescription = a.rotulo) },
-                            label = { Text(a.rotulo) },
-                            colors = NavigationBarItemDefaults.colors(
-                                indicatorColor =
-                                    MaterialTheme.colorScheme.secondaryContainer,
-                                selectedIconColor =
-                                    MaterialTheme.colorScheme.onSecondaryContainer,
-                                selectedTextColor =
-                                    MaterialTheme.colorScheme.onSurface,
-                            ),
-                        )
-                    }
-                }
-            },
-            floatingActionButton = {
-                LargeFloatingActionButton(
-                    onClick = { novoLancamento = TipoLancamento.DESPESA to null },
-                    shape = RoundedCornerShape(24.dp),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(
-                        Icons.Filled.Add,
-                        contentDescription = "Novo lançamento",
-                        modifier = Modifier.size(32.dp),
-                    )
-                }
+                DockNova(
+                    aba = aba,
+                    aoEscolher = { aba = it; cartaoAbertoId = null },
+                    aoAdicionar = { escolhaNovoAberta = true },
+                )
             },
         ) { padding ->
             Column(
@@ -305,22 +261,13 @@ fun MonevoApp() {
                     },
                     label = "trocaDeAba",
                 ) { abaAtual ->
-                when (abaAtual) {
-                    Aba.INICIO -> TelaInicio(
+                val cartaoAberto = d.cartoes.firstOrNull { it.id == cartaoAbertoId }
+                if (cartaoAberto != null) {
+                    TelaCartoes(
                         d, mes, ano,
-                        aoAlternarPago = ::alternarPago,
-                        aoEditar = { lancamentoEditando = it },
-                        aoCopiarPix = ::copiarPix,
-                        aoAbrirAjustes = { ajustesAbertos = true },
-                    )
-                    Aba.MES -> TelaMes(
-                        d, mes, ano,
-                        aoAlternarPago = ::alternarPago,
-                        aoEditar = { lancamentoEditando = it },
-                        aoCopiarPix = ::copiarPix,
-                    )
-                    Aba.CARTOES -> TelaCartoes(
-                        d, mes, ano,
+                        cartaoId = cartaoAberto.id,
+                        aoVoltar = { cartaoAbertoId = null },
+                        aoMudarMes = ::mudarMes,
                         aoAlternarPago = ::alternarPago,
                         aoEditarLancamento = { lancamentoEditando = it },
                         aoCopiarPix = ::copiarPix,
@@ -339,16 +286,53 @@ fun MonevoApp() {
                             aviso("Fatura paga")
                         },
                     )
+                } else when (abaAtual) {
+                    Aba.INICIO -> TelaInicio(
+                        d, mes, ano,
+                        aoMudarMes = ::mudarMes,
+                        aoAlternarPago = ::alternarPago,
+                        aoEditar = { lancamentoEditando = it },
+                        aoCopiarPix = ::copiarPix,
+                        aoAbrirAjustes = { ajustesAbertos = true },
+                        aoAbrirCartao = { cartaoAbertoId = it.id },
+                        aoNovoCartao = { novoCartao = true },
+                    )
                     Aba.INVESTIR -> TelaInvestir(
                         d,
                         aoNovo = { novoInvestimento = true },
                         aoAtualizar = { atualizarInvestimentoId = it },
                     )
-                    Aba.ANO -> TelaAno(d, ano)
-                    Aba.GRAFICO -> TelaGrafico(d, mes, ano)
+                    Aba.RESUMO -> TelaResumo(
+                        d, mes, ano, secaoResumo,
+                        aoMudarSecao = { secaoResumo = it },
+                        aoMudarMes = ::mudarMes,
+                        aoAlternarPago = ::alternarPago,
+                        aoEditar = { lancamentoEditando = it },
+                        aoCopiarPix = ::copiarPix,
+                    )
                 }
                 }
             }
+        }
+
+        if (escolhaNovoAberta) {
+            AlertDialog(
+                onDismissRequest = { escolhaNovoAberta = false },
+                title = { Text("Novo lançamento") },
+                text = { Text("O que você quer lançar?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        escolhaNovoAberta = false
+                        novoLancamento = TipoLancamento.RECEITA to null
+                    }) { Text("Receita") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        escolhaNovoAberta = false
+                        novoLancamento = TipoLancamento.DESPESA to null
+                    }) { Text("Saída") }
+                },
+            )
         }
 
         // ---- folhas ----
@@ -439,6 +423,186 @@ fun MonevoApp() {
 
 /* ---------- telas ---------- */
 
+
+/**
+ * Dock nova (redesign 21/12/2026): pílula preta flutuante só com ícones,
+ * círculo claro deslizando com spring atrás do selecionado e bolha preta
+ * separada com "+" do mesmo diâmetro da altura da dock.
+ */
+@Composable
+private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Unit) {
+    val indice = Aba.entries.indexOf(aba)
+    val deslocamento by animateDpAsState(
+        targetValue = (indice * 52).dp,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
+        label = "circuloDock",
+    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 14.dp, top = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.Black,
+                shadowElevation = 8.dp,
+            ) {
+                Box(Modifier.padding(5.dp)) {
+                    Box(
+                        Modifier
+                            .offset(x = deslocamento)
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer)
+                    )
+                    Row {
+                        Aba.entries.forEach { a ->
+                            Box(
+                                Modifier
+                                    .size(width = 52.dp, height = 48.dp)
+                                    .clip(CircleShape)
+                                    .clickable { aoEscolher(a) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    a.icone,
+                                    contentDescription = a.rotulo,
+                                    tint = if (a == aba) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                    } else {
+                                        Color.White
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = Color.Black,
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .size(58.dp)
+                    .clickable { aoAdicionar() },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = "Novo lançamento",
+                        tint = Color.White,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Seletor de mês em grupo de botões: anterior | mês/ano | próximo. */
+@Composable
+private fun SeletorMes(mes: Int, ano: Int, aoMudarMes: (Int) -> Unit) {
+    val atual = YearMonth.of(ano, mes + 1)
+    val anterior = atual.minusMonths(1)
+    val proximo = atual.plusMonths(1)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(50))
+                .clickable { aoMudarMes(-1) }
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                MESES[anterior.monthValue - 1].take(3),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(
+            Modifier
+                .weight(1.2f)
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "${MESES[mes].take(3)} / $ano",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(50))
+                .clickable { aoMudarMes(1) }
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                MESES[proximo.monthValue - 1].take(3),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Aba Resumo: alternância interna Lançamentos / Gráfico / Ano. */
+@Composable
+private fun TelaResumo(
+    d: Dados, mes: Int, ano: Int, secao: SecaoResumo,
+    aoMudarSecao: (SecaoResumo) -> Unit,
+    aoMudarMes: (Int) -> Unit,
+    aoAlternarPago: (Lancamento) -> Unit,
+    aoEditar: (Lancamento) -> Unit,
+    aoCopiarPix: (String) -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Spacer(Modifier.height(4.dp))
+            SeletorMes(mes, ano, aoMudarMes)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SecaoResumo.entries.forEach { s ->
+                    androidx.compose.material3.FilterChip(
+                        selected = secao == s,
+                        onClick = { aoMudarSecao(s) },
+                        label = { Text(s.rotulo) },
+                    )
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            when (secao) {
+                SecaoResumo.LANCAMENTOS -> TelaMes(
+                    d, mes, ano,
+                    aoAlternarPago = aoAlternarPago,
+                    aoEditar = aoEditar,
+                    aoCopiarPix = aoCopiarPix,
+                )
+                SecaoResumo.GRAFICO -> TelaGrafico(d, mes, ano)
+                SecaoResumo.ANO -> TelaAno(d, ano)
+            }
+        }
+    }
+}
+
 /**
  * Cartão de saldo Expressive: bloco de cor cheio (primary), valor gigante,
  * subtítulo em pílula e círculo decorativo — na linha das referências.
@@ -493,27 +657,28 @@ private fun HeroSaldo(rotulo: String, valor: Long, sub: String) {
 @Composable
 private fun TelaInicio(
     d: Dados, mes: Int, ano: Int,
+    aoMudarMes: (Int) -> Unit,
     aoAlternarPago: (Lancamento) -> Unit,
     aoEditar: (Lancamento) -> Unit,
     aoCopiarPix: (String) -> Unit,
     aoAbrirAjustes: () -> Unit,
+    aoAbrirCartao: (Cartao) -> Unit,
+    aoNovoCartao: () -> Unit,
 ) {
     val t = totaisMes(d, mes, ano)
     val saldo = saldoAtual(d)
     val previsto = saldo + (t.receitas - t.receitasRecebidas) - t.faltaPagar
-    val totalCartoes = d.cartoes.sumOf { usadoNoCartao(d, it) }
     val proxima = d.lancamentos
         .filter { it.tipo == TipoLancamento.DESPESA && !it.pago && it.data >= hojeIso() }
         .minByOrNull { it.data }
-    val inv = totalInvestido(d)
+    val pad = Modifier.padding(horizontal = 16.dp)
 
     LazyColumn(
-        Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp),
+        Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Spacer(Modifier.height(4.dp)) }
+        item { Box(pad) { SeletorMes(mes, ano, aoMudarMes) } }
         if (t.atrasadas.isNotEmpty()) {
             item {
                 Card(
@@ -522,7 +687,7 @@ private fun TelaInicio(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                     shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = pad.fillMaxWidth(),
                 ) {
                     Row(
                         Modifier.padding(16.dp),
@@ -546,7 +711,7 @@ private fun TelaInicio(
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ),
                     shape = RoundedCornerShape(28.dp),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = pad.fillMaxWidth(),
                 ) {
                     Text(
                         "Saldo previsto negativo no fim do mês. Vale revisar as despesas.",
@@ -556,22 +721,16 @@ private fun TelaInicio(
                 }
             }
         }
+        item { Box(pad) { BlocoSaldo(saldo, previsto) } }
         item {
-            HeroSaldo(
-                "Saldo na conta", saldo,
-                "Saldo final previsto do mês: ${brl(previsto)}"
-            )
-        }
-        item {
-            CartaoSecao("Resumo de ${MESES[mes]}") {
-                LinhaValor("Receitas do mês", t.receitas, MaterialTheme.colorScheme.primary)
-                LinhaValor("Despesas do mês", t.despesas, MaterialTheme.colorScheme.error)
+            CartaoSecao("Resumo de ${MESES[mes]}", modifier = pad) {
+                LinhaValor("Receitas", t.receitas, MaterialTheme.colorScheme.primary)
+                LinhaValor("Despesas", t.despesas, MaterialTheme.colorScheme.error)
                 LinhaValor("Falta pagar", t.faltaPagar)
-                LinhaValor("Total nos cartões", totalCartoes)
             }
         }
         item {
-            CartaoSecao("Próxima conta") {
+            CartaoSecao("Próxima conta", modifier = pad) {
                 if (proxima == null) {
                     Vazio("Nenhuma conta a pagar por aqui.")
                 } else {
@@ -586,18 +745,248 @@ private fun TelaInicio(
             }
         }
         item {
-            CartaoSecao("Investimentos") {
-                LinhaValor("Saldo investido", inv.saldo)
-                LinhaValor("Rendimento total", inv.rendimento)
+            Text(
+                "Cartões",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = pad,
+            )
+        }
+        item {
+            if (d.cartoes.isEmpty()) {
+                CartaoSecao("Cartões", modifier = pad) {
+                    Vazio("Nenhum cartão cadastrado ainda.")
+                    Button(onClick = aoNovoCartao, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Text("  Novo cartão")
+                    }
+                }
+            } else {
+                CarrosselCartoes(d, mes, ano, aoAbrirCartao)
             }
         }
         item {
-            OutlinedButton(onClick = aoAbrirAjustes, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = aoAbrirAjustes,
+                modifier = pad.fillMaxWidth(),
+            ) {
                 Icon(Icons.Filled.Settings, contentDescription = null)
                 Text("  Ajustes e categorias")
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(88.dp)) }
+    }
+}
+
+/** Bloco de saldo menor: valor à esquerda, previsto à direita, forma orgânica. */
+@Composable
+private fun BlocoSaldo(saldo: Long, previsto: Long) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Box {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 30.dp, y = 42.dp)
+                    .size(120.dp)
+                    .clip(RoundedCornerShape(58.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(
+                        "Saldo na conta",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Text(
+                        brl(saldo),
+                        style = MaterialTheme.typography.headlineLarge,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        "Previsto no fim do mês",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Text(
+                        brl(previsto),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Cor do cartão pela marca conhecida; senão, paleta expressiva. */
+@Composable
+private fun corDoCartao(c: Cartao, indice: Int): Pair<Color, Color> {
+    val chave = (c.banco + " " + c.nome).lowercase()
+    val conhecida = when {
+        "nubank" in chave -> Color(0xFF820AD1)
+        "itaú" in chave || "itau" in chave -> Color(0xFFEC7000)
+        "sicredi" in chave -> Color(0xFF00A651)
+        "inter" in chave -> Color(0xFFFF7A00)
+        "bradesco" in chave -> Color(0xFFCC092F)
+        "caixa" in chave -> Color(0xFF005CA9)
+        "santander" in chave -> Color(0xFFEC0000)
+        "picpay" in chave -> Color(0xFF11C76F)
+        "c6" in chave -> Color(0xFF242424)
+        "mercado pago" in chave -> Color(0xFF00B1EA)
+        else -> null
+    }
+    return if (conhecida != null) conhecida to Color.White else corExpressiva(indice)
+}
+
+private fun iniciaisDoCartao(c: Cartao): String {
+    val base = c.banco.ifBlank { c.nome }.trim()
+    val palavras = base.split(" ").filter { it.isNotBlank() }
+    return when {
+        palavras.size >= 2 -> (palavras[0].take(1) + palavras[1].take(1)).lowercase()
+        palavras.size == 1 -> palavras[0].take(2).lowercase()
+        else -> "··"
+    }
+}
+
+/**
+ * Carrossel de cartões: central largo, pontinha (~9dp) dos vizinhos com
+ * espaço (~20dp) entre eles, sem loop infinito. HorizontalPager com
+ * contentPadding de 29dp e pageSpacing de 20dp deixa 9dp de pontinha.
+ */
+@Composable
+private fun CarrosselCartoes(
+    d: Dados, mes: Int, ano: Int,
+    aoAbrirCartao: (Cartao) -> Unit,
+) {
+    val pagerState = rememberPagerState(pageCount = { d.cartoes.size })
+    val scope = rememberCoroutineScope()
+    HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(horizontal = 29.dp),
+        pageSpacing = 20.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(196.dp),
+    ) { pagina ->
+        val c = d.cartoes[pagina]
+        val (corFundo, corTexto) = corDoCartao(c, pagina)
+        val usado = usadoNoCartao(d, c)
+        val disponivel = maxOf(0L, c.limiteCentavos - usado)
+        val fracao = if (c.limiteCentavos > 0) {
+            usado.toFloat() / c.limiteCentavos.toFloat()
+        } else 0f
+
+        val fatura = faturaDoCartao(d, c, mes, ano)
+        val total = fatura.sumOf { it.valorCentavos }
+        val pago = fatura.filter { it.pago }.sumOf { it.valorCentavos }
+        val falta = total - pago
+        val proximoMes = YearMonth.of(ano, mes + 1).plusMonths(1)
+        val faturaProxima = faturaDoCartao(
+            d, c, proximoMes.monthValue - 1, proximoMes.year
+        )
+        fun vencimentoTexto(itens: List<Lancamento>, ym: YearMonth): String {
+            val data = itens.maxByOrNull { it.data }?.data
+            val dia = data?.let {
+                br.com.lbgobbi.monevo.data.parseData(it)?.dayOfMonth
+            } ?: minOf(c.vencimento, ym.lengthOfMonth())
+            return "%02d/%02d".format(dia, ym.monthValue)
+        }
+        val (rotuloFatura, valorFatura) = when {
+            fatura.isEmpty() ->
+                "Sem fatura neste mês · vence " +
+                    vencimentoTexto(faturaProxima, proximoMes) to
+                    faturaProxima.sumOf { it.valorCentavos }
+            falta == 0L ->
+                "Fatura paga ✓ · próxima vence " +
+                    vencimentoTexto(faturaProxima, proximoMes) to
+                    faturaProxima.sumOf { it.valorCentavos }
+            pago > 0 ->
+                "Falta pagar da fatura · vence " +
+                    vencimentoTexto(fatura, YearMonth.of(ano, mes + 1)) to falta
+            else ->
+                "Fatura atual · vence " +
+                    vencimentoTexto(fatura, YearMonth.of(ano, mes + 1)) to total
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable {
+                    if (pagina == pagerState.currentPage) aoAbrirCartao(c)
+                    else scope.launch { pagerState.animateScrollToPage(pagina) }
+                },
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = corFundo,
+                contentColor = corTexto,
+            ),
+        ) {
+            Column(Modifier.padding(18.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        c.nome,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Box(
+                        Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(Color.White.copy(alpha = 0.92f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            iniciaisDoCartao(c),
+                            color = Color(0xFF111111),
+                            fontWeight = FontWeight.Black,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(rotuloFatura, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    brl(valorFatura),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "Limite disponível",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "${brl(disponivel)} de ${brl(c.limiteCentavos)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Spacer(Modifier.height(7.dp))
+                BarraProgresso(
+                    fracao,
+                    cor = corTexto,
+                    corTrilha = corTexto.copy(alpha = 0.3f),
+                )
+            }
+        }
     }
 }
 
@@ -680,6 +1069,9 @@ private fun TelaMes(
 @Composable
 private fun TelaCartoes(
     d: Dados, mes: Int, ano: Int,
+    cartaoId: String? = null,
+    aoVoltar: (() -> Unit)? = null,
+    aoMudarMes: ((Int) -> Unit)? = null,
     aoAlternarPago: (Lancamento) -> Unit,
     aoEditarLancamento: (Lancamento) -> Unit,
     aoCopiarPix: (String) -> Unit,
@@ -695,10 +1087,31 @@ private fun TelaCartoes(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Spacer(Modifier.height(4.dp)) }
-        if (d.cartoes.isEmpty()) {
+        if (aoVoltar != null) {
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = aoVoltar) {
+                        Icon(
+                            Icons.Filled.ChevronLeft,
+                            contentDescription = "Voltar",
+                        )
+                    }
+                    Text(
+                        "Cartão",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
+        }
+        if (aoMudarMes != null) {
+            item { SeletorMes(mes, ano, aoMudarMes) }
+        }
+        val cartoesVisiveis = d.cartoes.withIndex()
+            .filter { cartaoId == null || it.value.id == cartaoId }
+        if (cartoesVisiveis.isEmpty()) {
             item { CartaoSecao("Cartões") { Vazio("Nenhum cartão cadastrado ainda.") } }
         }
-        items(d.cartoes.withIndex().toList(), key = { it.value.id }) { (indice, c) ->
+        items(cartoesVisiveis, key = { it.value.id }) { (indice, c) ->
             val usado = usadoNoCartao(d, c)
             val fracao = if (c.limiteCentavos > 0) {
                 usado.toFloat() / c.limiteCentavos.toFloat()
@@ -749,10 +1162,12 @@ private fun TelaCartoes(
                 ) { Text("Editar cartão") }
             }
         }
-        item {
-            Button(onClick = aoNovoCartao, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text("  Novo cartão")
+        if (cartaoId == null) {
+            item {
+                Button(onClick = aoNovoCartao, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text("  Novo cartão")
+                }
             }
         }
         item { Spacer(Modifier.height(72.dp)) }

@@ -14,6 +14,28 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.4.0] — 2026-12-21
+
+Redesign aprovado em prévia pelo Luan (Material 3 Expressive).
+
+### Mudado
+- **Dock nova**: pílula preta flutuante só com ícones (Início, Investir,
+  Resumo), círculo claro deslizando com molinha atrás do selecionado e
+  bolha preta separada com "+" (escolha Receita/Saída).
+- **Sem aba Cartões**: tocar no cartão central da tela inicial abre a
+  tela daquele cartão (fatura, pagar fatura, meses anteriores pelo
+  seletor de mês).
+- **Resumo** absorve Mês/Gráfico/Ano, com alternância interna
+  (Lançamentos / Gráfico / Ano).
+- **Tela inicial nova**: seletor de mês em grupo de botões, bloco de
+  saldo menor com o previsto ao lado, resumo do mês, próxima conta e
+  cartões em carrossel horizontal (central largo, pontinha dos vizinhos
+  nas laterais, sem loop infinito), cada um com estado da fatura,
+  vencimento, limite disponível x total e iniciais na cor do banco.
+
+### Mantido
+- Todas as funcionalidades, dados, temas e a privacidade da v0.3.3.
+
 ## [0.3.3] — 2026-12-21
 
 ### Removido
