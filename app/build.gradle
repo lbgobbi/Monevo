@@ -24,11 +24,14 @@ plugins {
 // da v0.2.1); com os secrets, publica o release assinado. Ver README,
 // seção "Assinatura do APK".
 // ---------------------------------------------------------------------------
-def keystorePath = System.getenv('KEYSTORE_PATH')
-def keystorePassword = System.getenv('KEYSTORE_PASSWORD')
-def keyAlias = System.getenv('KEY_ALIAS')
-def keyPassword = System.getenv('KEY_PASSWORD')
-def temAssinaturaProducao = keystorePath && keystorePassword && keyAlias && keyPassword
+// Nomes curtos de propósito: variáveis chamadas keyAlias/keyPassword/etc.
+// colidem com as propriedades String do SigningConfig no DSL Groovy
+// ("keyAlias keyAlias" tenta chamar a String como método e o build quebra).
+def ksPath = System.getenv('KEYSTORE_PATH')
+def ksSenha = System.getenv('KEYSTORE_PASSWORD')
+def ksAlias = System.getenv('KEY_ALIAS')
+def ksSenhaChave = System.getenv('KEY_PASSWORD')
+def temAssinaturaProducao = ksPath && ksSenha && ksAlias && ksSenhaChave
 
 android {
     namespace 'br.com.lbgobbi.monevo'
@@ -45,10 +48,10 @@ android {
     signingConfigs {
         if (temAssinaturaProducao) {
             release {
-                storeFile file(keystorePath)
-                storePassword keystorePassword
-                keyAlias keyAlias
-                keyPassword keyPassword
+                storeFile = file(ksPath)
+                storePassword = ksSenha
+                keyAlias = ksAlias
+                keyPassword = ksSenhaChave
             }
         }
     }
