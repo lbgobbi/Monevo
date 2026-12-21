@@ -48,7 +48,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/monevo-release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/monevo-release.keystore"
+          wc -c "$RUNNER_TEMP/monevo-release.keystore"
             chmod 600 "$RUNNER_TEMP/monevo-release.keystore"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/monevo-release.keystore" >> "$GITHUB_ENV"
             echo "modo=release" >> "$GITHUB_OUTPUT"
