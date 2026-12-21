@@ -14,6 +14,19 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.3.2] — 2026-12-21
+
+Ícone novo, alinhado (imagem enviada pelo Luan).
+
+### Mudado
+- **Ícone do app**: carteira branca sobre verde `#01A51E` recriada em
+  vetor a partir da nova logo (2000×2000), com as proporções medidas
+  da imagem e o conjunto centralizado — corrigindo o desalinhamento
+  do ícone anterior na tela inicial.
+
+### Mantido
+- Todas as funcionalidades, dados, temas e a privacidade da v0.3.1.
+
 ## [0.3.1] — 2026-12-19
 
 Opções de tema completas nos Ajustes (pedido do Luan).
