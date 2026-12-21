@@ -14,6 +14,13 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.3.3] — 2026-12-21
+
+### Removido
+- **Proteção de tela**: o app não bloqueia mais prints, gravação de
+  tela nem a prévia na tela de recentes, e o interruptor saiu dos
+  Ajustes.
+
 ## [0.3.2] — 2026-12-21
 
 Ícone novo, alinhado (imagem enviada pelo Luan).

@@ -669,7 +669,6 @@ fun FolhaAjustes(
         mutableLongStateOf(dados.limiteContaVariavelCentavos)
     }
     var bloqueioBiometria by remember { mutableStateOf(dados.bloqueioBiometria) }
-    var protecaoTela by remember { mutableStateOf(dados.protecaoTela) }
     var ocultarValores by remember { mutableStateOf(dados.ocultarValores) }
     var temaModo by remember { mutableStateOf(dados.temaModo) }
     var temaCor by remember { mutableStateOf(dados.temaCor) }
@@ -995,14 +994,6 @@ fun FolhaAjustes(
             aoMudar = { bloqueioBiometria = it },
         )
         interruptor(
-            titulo = "Proteção de tela",
-            descricao = "Impede prints, gravação de tela e a prévia do " +
-                "Monevo na tela de recentes. Atenção: com isso ligado, " +
-                "você também não consegue tirar print do app.",
-            ligado = protecaoTela,
-            aoMudar = { protecaoTela = it },
-        )
-        interruptor(
             titulo = "Ocultar valores",
             descricao = "Mostra os valores como R$ •••• nas telas. Dá para " +
                 "alternar rápido no olho da barra superior. Nos " +
@@ -1043,7 +1034,6 @@ fun FolhaAjustes(
                 aoSalvar(
                     dados.copy(
                         bloqueioBiometria = bloqueioBiometria,
-                        protecaoTela = protecaoTela,
                         ocultarValores = ocultarValores,
                         temaModo = temaModo,
                         temaCor = temaCor,

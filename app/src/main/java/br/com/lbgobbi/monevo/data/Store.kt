@@ -159,7 +159,6 @@ private fun codificar(d: Dados): String {
     o.put("categoriasDespesa", JSONArray(d.categoriasDespesa))
     o.put("categoriasCartao", JSONArray(d.categoriasCartao))
     o.put("bloqueioBiometria", d.bloqueioBiometria)
-    o.put("protecaoTela", d.protecaoTela)
     o.put("ocultarValores", d.ocultarValores)
     o.put("temaModo", d.temaModo.name)
     o.put("temaCor", d.temaCor.name)
@@ -251,7 +250,6 @@ private fun decodificar(bruto: String): Dados {
             ?.ifEmpty { padrao.categoriasCartao } ?: padrao.categoriasCartao,
         // Dados antigos não têm estes campos: valem os padrões do modelo.
         bloqueioBiometria = o.optBoolean("bloqueioBiometria", padrao.bloqueioBiometria),
-        protecaoTela = o.optBoolean("protecaoTela", padrao.protecaoTela),
         ocultarValores = o.optBoolean("ocultarValores", padrao.ocultarValores),
         // Valor desconhecido/ausente (dados antigos) cai no padrão.
         temaModo = runCatching { ModoTema.valueOf(o.optString("temaModo")) }

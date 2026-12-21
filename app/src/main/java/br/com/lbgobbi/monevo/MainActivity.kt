@@ -3,7 +3,6 @@ package br.com.lbgobbi.monevo
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.biometric.BiometricManager
@@ -40,7 +39,7 @@ import br.com.lbgobbi.monevo.ui.MonevoTheme
 import kotlinx.coroutines.launch
 
 /*
- * Bloqueio opcional (M2 da auditoria) + proteção de tela.
+ * Bloqueio opcional (M2 da auditoria).
  *
  * - Se `bloqueioBiometria` estiver ligado, pede biometria OU a credencial do
  *   aparelho (PIN/padrão/senha) ao abrir e ao voltar de mais de 30s em
@@ -50,10 +49,6 @@ import kotlinx.coroutines.launch
  * - Se o aparelho não tiver credencial/biometria cadastrada (ou o sensor
  *   estiver indisponível), NÃO trava o usuário fora: avisa uma vez por sessão
  *   e deixa entrar. O bloqueio só passa a valer quando houver credencial.
- * - `protecaoTela` (padrão ligado) aplica FLAG_SECURE: bloqueia print,
- *   gravação de tela e a prévia na tela de recentes. Aplicado já no
- *   onCreate, antes de os dados carregarem, e ajustado quando a preferência
- *   chega/muda.
  *
  * FragmentActivity é exigência do BiometricPrompt.
  */
@@ -79,8 +74,6 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // protecaoTela tem padrão ligado: protege desde o primeiro frame.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         enableEdgeToEdge()
 
         if (savedInstanceState != null) {
@@ -92,7 +85,6 @@ class MainActivity : FragmentActivity() {
 
         lifecycleScope.launch {
             store.dados.collect { dados ->
-                aplicarProtecaoTela(dados.protecaoTela)
                 temaModo = dados.temaModo
                 temaCor = dados.temaCor
                 val anterior = bloqueioAnterior
@@ -174,13 +166,6 @@ class MainActivity : FragmentActivity() {
         saiuEmElapsed = 0L
     }
 
-    private fun aplicarProtecaoTela(ativa: Boolean) {
-        if (ativa) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-    }
 
     private fun autenticadores(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -82,8 +82,6 @@ data class Dados(
     ),
     /** Exigir biometria/PIN do aparelho para abrir o app. */
     val bloqueioBiometria: Boolean = false,
-    /** FLAG_SECURE: bloqueia screenshot e prévia na tela de recentes. */
-    val protecaoTela: Boolean = true,
     /** Ocultar os valores nas telas (modo "olho fechado"). */
     val ocultarValores: Boolean = false,
     /** Claro/escuro: seguir o celular (padrão), forçar claro ou escuro. */
