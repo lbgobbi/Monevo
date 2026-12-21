@@ -212,7 +212,8 @@ anexado à [release](https://github.com/lbgobbi/Monevo/releases).
 - [ ] Publicar no **F-Droid**
 - [ ] Adicionar **capturas de tela** neste README
 - [ ] Cadastrar a chave de assinatura nos secrets (infra pronta na v0.2.1)
-- [ ] **Abrir o código** com licença pública quando o app amadurecer
+- [x] Licença pública **GPL-3.0** (arquivo [LICENSE](LICENSE))
+- [ ] **Abrir o repositório** ao público quando o app amadurecer
 
 ## 🙏 Agradecimentos
 
@@ -222,10 +223,13 @@ total de quem usa.
 
 ## ⚖️ Licença e aviso legal
 
-Por enquanto este repositório é **privado** e o código ainda **não tem
-licença pública**. A intenção é abrir o código no futuro, com uma
-licença aberta (provavelmente MIT), quando o app estiver mais maduro.
-Até lá, todos os direitos reservados ao autor.
+O Monevo é **software livre**, licenciado sob a
+[GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+
+Em português simples: você pode usar, estudar, modificar e distribuir
+este código. Mas, se distribuir o Monevo ou uma versão modificada dele,
+precisa disponibilizar o código-fonte também, sob a mesma licença —
+o código é aberto, e quem pegar precisa manter aberto.
 
 O Monevo é apenas uma ferramenta de organização financeira pessoal:
 **não é uma instituição financeira**, não movimenta dinheiro e **não

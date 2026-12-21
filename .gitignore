@@ -7,6 +7,8 @@ local.properties
 *.aab
 *.keystore
 *.jks
+# Chave de assinatura de produção e segredos: NUNCA vão pro repositório
+chave-producao/
 
 # IDE
 .idea/

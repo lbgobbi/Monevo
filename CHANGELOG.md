@@ -18,6 +18,12 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 
 Redesign aprovado em prévia pelo Luan (Material 3 Expressive).
 
+### Adicionado
+- **Licença GPL-3.0**: o Monevo passa a ser software livre sob a GNU
+  General Public License v3.0 (arquivo `LICENSE`) — pode usar,
+  modificar e distribuir, mas versões distribuídas precisam manter o
+  código aberto sob a mesma licença.
+
 ### Mudado
 - **Dock nova**: pílula preta flutuante só com ícones (Início, Investir,
   Resumo), círculo claro deslizando com molinha atrás do selecionado e
