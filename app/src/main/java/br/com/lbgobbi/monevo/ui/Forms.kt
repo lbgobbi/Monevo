@@ -968,6 +968,12 @@ fun FolhaAjustes(
             ModoTema.CLARO to "Claro",
             ModoTema.ESCURO to "Escuro",
         )
+        cartaoOpcao {
+        Text(
+            "Tema",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
         SingleChoiceSegmentedButtonRow(
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
@@ -1255,3 +1261,4 @@ fun FolhaAjustes(
             },
         )
     }
+}
