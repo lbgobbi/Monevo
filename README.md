@@ -213,7 +213,30 @@ anexado à [release](https://github.com/lbgobbi/Monevo/releases).
 - [ ] Adicionar **capturas de tela** neste README
 - [ ] Cadastrar a chave de assinatura nos secrets (infra pronta na v0.2.1)
 - [x] Licença pública **GPL-3.0** (arquivo [LICENSE](LICENSE))
-- [ ] **Abrir o repositório** ao público quando o app amadurecer
+- [x] **Repositório público**, aberto a contribuições da comunidade
+  (veja [CONTRIBUTING.md](CONTRIBUTING.md))
+
+## 🤝 Contribuindo / Procuramos ajuda
+
+O Monevo é software livre feito por voluntários — e ajuda é muito
+bem-vinda, **sem compromisso e sem prazo**: ajuda quem pode, quando
+pode. Comece pelo [CONTRIBUTING.md](CONTRIBUTING.md) e pelas issues
+marcadas com
+[`help wanted`](https://github.com/lbgobbi/Monevo/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22)
+e
+[`good first issue`](https://github.com/lbgobbi/Monevo/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
+Especialmente procuramos:
+
+- 🔒 **Revisão de segurança e privacidade** — o app guarda dados
+  financeiros no aparelho; se você entende de segurança Android, sua
+  revisão vale ouro. Achou algo sensível? Veja o
+  [SECURITY.md](SECURITY.md) e reporte de forma privada.
+- 🤖 **Revisão de código Android/Kotlin/Compose** — boas práticas,
+  performance e acessibilidade.
+
+Todo mundo é bem-vindo, de quem está aprendendo a quem tem anos de
+estrada. Respeito sempre: [Código de Conduta](CODE_OF_CONDUCT.md).
 
 ## 🙏 Agradecimentos
 
