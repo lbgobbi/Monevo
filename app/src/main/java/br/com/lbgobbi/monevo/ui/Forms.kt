@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -349,6 +350,12 @@ fun FolhaLancamento(
         titulo = if (existente != null) "Editar lançamento" else "Novo lançamento",
         aoFechar = aoFechar,
     ) {
+        cartaoOpcao {
+        Text(
+            "Tema",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+        )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(56.dp)) {
             SegmentedButton(
                 selected = tipo == TipoLancamento.RECEITA,
@@ -711,24 +718,31 @@ fun FolhaAjustes(
         lancamentos = lancamentos,
     )
 
+    // Estilo Carteira do Google (pedido de Luan): rótulo da seção solto e
+    // cada opção no seu cartão cinza arredondado.
     @Composable
     fun cartaoSecao(titulo: String, conteudo: @Composable () -> Unit) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                titulo.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 10.dp),
             )
             conteudo()
         }
+    }
+
+    @Composable
+    fun cartaoOpcao(conteudo: @Composable () -> Unit) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) { conteudo() }
     }
 
     @Composable
@@ -743,32 +757,25 @@ fun FolhaAjustes(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .then(if (aoClicar != null) Modifier.clickable { aoClicar() } else Modifier)
-                .padding(vertical = 6.dp),
+                .padding(18.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Icon(
-                    icone,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(titulo, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(4.dp))
                 Text(
                     descricao,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(Modifier.width(12.dp))
             fim()
         }
     }
@@ -989,6 +996,7 @@ fun FolhaAjustes(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        }
         val youSelecionado = temaCor == CorTema.MATERIAL_YOU
         linhaOpcao(
             icone = Icons.Filled.Palette,
@@ -1016,6 +1024,12 @@ fun FolhaAjustes(
             CorTema.LARANJA to "Laranja",
             CorTema.VERMELHO to "Vermelho",
             CorTema.TURQUESA to "Turquesa",
+        )
+        cartaoOpcao {
+        Text(
+            "Cor do app",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
         )
         coresPredefinidas.chunked(4).forEach { linha ->
             Row(
@@ -1072,6 +1086,7 @@ fun FolhaAjustes(
                 }
             }
         }
+        }
     }
 
     var editandoValor by remember { mutableStateOf<String?>(null) }
@@ -1093,21 +1108,24 @@ fun FolhaAjustes(
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 12.dp),
+                // Topo estilo Carteira do Google: flechinha simples sozinha,
+                // título grande logo abaixo.
+                IconButton(
+                    onClick = aoFechar,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .offset(x = (-12).dp),
                 ) {
-                    IconButton(onClick = aoFechar) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Voltar",
-                        )
-                    }
-                    Text(
-                        "Ajustes",
-                        style = MaterialTheme.typography.headlineMedium,
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Voltar",
                     )
                 }
+                Text(
+                    "Ajustes",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                )
                 cartaoSecao("Aparência") { secaoAparencia() }
                 cartaoSecao("Privacidade") {
                     linhaOpcao(
@@ -1175,21 +1193,27 @@ fun FolhaAjustes(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    editorCategorias(
-                        "Receitas", receita, TipoLancamento.RECEITA,
-                    ) { novaLista ->
-                        receita = novaLista
-                        aoSalvar(montar().copy(categoriasReceita = novaLista))
+                    cartaoOpcao {
+                        editorCategorias(
+                            "Receitas", receita, TipoLancamento.RECEITA,
+                        ) { novaLista ->
+                            receita = novaLista
+                            aoSalvar(montar().copy(categoriasReceita = novaLista))
+                        }
                     }
-                    editorCategorias(
-                        "Despesas", despesa, TipoLancamento.DESPESA,
-                    ) { novaLista ->
-                        despesa = novaLista
-                        aoSalvar(montar().copy(categoriasDespesa = novaLista))
+                    cartaoOpcao {
+                        editorCategorias(
+                            "Despesas", despesa, TipoLancamento.DESPESA,
+                        ) { novaLista ->
+                            despesa = novaLista
+                            aoSalvar(montar().copy(categoriasDespesa = novaLista))
+                        }
                     }
-                    editorCategorias("Cartões", cartao, null) { novaLista ->
-                        cartao = novaLista
-                        aoSalvar(montar().copy(categoriasCartao = novaLista))
+                    cartaoOpcao {
+                        editorCategorias("Cartões", cartao, null) { novaLista ->
+                            cartao = novaLista
+                            aoSalvar(montar().copy(categoriasCartao = novaLista))
+                        }
                     }
                 }
             }
