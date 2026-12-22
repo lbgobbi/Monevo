@@ -14,6 +14,17 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.4.2] — 2026-12-22
+
+### Corrigido
+- **Ícone do app na proporção da logo oficial**: a carteira branca
+  aparecia enorme, encostando nas bordas da gaveta de apps; agora ela
+  fica com o mesmo respiro do arquivo da logo, sem cortar.
+- **Tela inicial alinhada com a prévia aprovada**: pílula dos meses
+  mais grossa, cartão de saldo com mais altura e respiro, espaçamento
+  maior entre os cartões e dock inferior mais grossa, com o botão "+"
+  maior. Só proporção e espaçamento, sem mudar funções.
+
 ## [0.4.1] — 2026-12-22
 
 ### Mudado

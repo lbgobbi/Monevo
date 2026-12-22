@@ -8,7 +8,7 @@
 receitas, despesas, cartões, investimentos e gráficos, 100% offline
 e com os seus dados só no seu aparelho.
 
-[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.4.1-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.4.1)
+[![Versão](https://img.shields.io/badge/vers%C3%A3o-v0.4.2-01A51E)](https://github.com/lbgobbi/Monevo/releases/tag/v0.4.2)
 [![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](https://github.com/lbgobbi/Monevo/releases)
 [![Offline](https://img.shields.io/badge/100%25-offline-01A51E)](#privacidade)
 [![Em breve no F-Droid](https://img.shields.io/badge/F--Droid-em%20breve-lightgrey)](#em-breve)

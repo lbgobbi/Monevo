@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Carteira branca recriada em vetor a partir da nova logo enviada
-     pelo Luan em 21/12/2026 (design/logo.png, 2000x2000), para o ícone
-     adaptativo do Android. Proporções medidas da imagem (carteira em
-     x 494–1514, y 570–1397) e conjunto centralizado no viewport,
-     corrigindo o desalinhamento do ícone anterior. Verde #01A51E. -->
+<!-- Carteira branca recriada em vetor a partir da logo oficial enviada
+     pelo Luan (arquivo Monevo_icon, 1280x1280): no arquivo a carteira
+     ocupa ~62% da largura e ~50% da altura, com respiro em volta.
+     O ícone adaptativo mostra só o centro (72 de 108dp), então o grupo
+     é reduzido a 0,78 em torno do centro para a carteira ficar com a
+     mesma proporção do arquivo na gaveta de apps, sem encostar nas
+     bordas nem cortar. Verde #01A51E amostrado do arquivo. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.78"
+        android:scaleY="0.78">
 
     <!-- Cartão saindo da carteira (parte inclinada no topo) -->
     <path
@@ -34,4 +41,5 @@
     <path
         android:fillColor="#01A51E"
         android:pathData="M69.1,56.2 a2.6,2.6 0 1,0 0.01,0 Z" />
+    </group>
 </vector>

@@ -432,18 +432,18 @@ fun MonevoApp() {
 private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Unit) {
     val indice = Aba.entries.indexOf(aba)
     val deslocamento by animateDpAsState(
-        targetValue = (indice * 52).dp,
+        targetValue = (indice * 60).dp,
         animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
         label = "circuloDock",
     )
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 14.dp, top = 6.dp),
+            .padding(bottom = 16.dp, top = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -451,11 +451,11 @@ private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Uni
                 color = Color.Black,
                 shadowElevation = 8.dp,
             ) {
-                Box(Modifier.padding(5.dp)) {
+                Box(Modifier.padding(6.dp)) {
                     Box(
                         Modifier
                             .offset(x = deslocamento)
-                            .size(48.dp)
+                            .size(56.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.secondaryContainer)
                     )
@@ -463,7 +463,7 @@ private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Uni
                         Aba.entries.forEach { a ->
                             Box(
                                 Modifier
-                                    .size(width = 52.dp, height = 48.dp)
+                                    .size(width = 60.dp, height = 56.dp)
                                     .clip(CircleShape)
                                     .clickable { aoEscolher(a) },
                                 contentAlignment = Alignment.Center,
@@ -476,6 +476,7 @@ private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Uni
                                     } else {
                                         Color.White
                                     },
+                                    modifier = Modifier.size(28.dp),
                                 )
                             }
                         }
@@ -487,7 +488,7 @@ private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Uni
                 color = Color.Black,
                 shadowElevation = 8.dp,
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(68.dp)
                     .clickable { aoAdicionar() },
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -495,7 +496,7 @@ private fun DockNova(aba: Aba, aoEscolher: (Aba) -> Unit, aoAdicionar: () -> Uni
                         Icons.Filled.Add,
                         contentDescription = "Novo lançamento",
                         tint = Color.White,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(34.dp),
                     )
                 }
             }
@@ -514,7 +515,7 @@ private fun SeletorMes(mes: Int, ano: Int, aoMudarMes: (Int) -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(4.dp),
+            .padding(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -522,7 +523,7 @@ private fun SeletorMes(mes: Int, ano: Int, aoMudarMes: (Int) -> Unit) {
                 .weight(1f)
                 .clip(RoundedCornerShape(50))
                 .clickable { aoMudarMes(-1) }
-                .padding(vertical = 8.dp),
+                .padding(vertical = 15.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -536,7 +537,7 @@ private fun SeletorMes(mes: Int, ano: Int, aoMudarMes: (Int) -> Unit) {
                 .weight(1.2f)
                 .clip(RoundedCornerShape(50))
                 .background(MaterialTheme.colorScheme.primary)
-                .padding(vertical = 8.dp),
+                .padding(vertical = 15.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -550,7 +551,7 @@ private fun SeletorMes(mes: Int, ano: Int, aoMudarMes: (Int) -> Unit) {
                 .weight(1f)
                 .clip(RoundedCornerShape(50))
                 .clickable { aoMudarMes(1) }
-                .padding(vertical = 8.dp),
+                .padding(vertical = 15.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -674,9 +675,9 @@ private fun TelaInicio(
 
     LazyColumn(
         Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Spacer(Modifier.height(4.dp)) }
+        item { Spacer(Modifier.height(8.dp)) }
         item { Box(pad) { SeletorMes(mes, ano, aoMudarMes) } }
         if (t.atrasadas.isNotEmpty()) {
             item {
@@ -772,7 +773,7 @@ private fun TelaInicio(
                 Text("  Ajustes e categorias")
             }
         }
-        item { Spacer(Modifier.height(88.dp)) }
+        item { Spacer(Modifier.height(100.dp)) }
     }
 }
 
@@ -781,7 +782,7 @@ private fun TelaInicio(
 private fun BlocoSaldo(saldo: Long, previsto: Long) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -799,7 +800,7 @@ private fun BlocoSaldo(saldo: Long, previsto: Long) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                    .padding(horizontal = 22.dp, vertical = 24.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -808,6 +809,7 @@ private fun BlocoSaldo(saldo: Long, previsto: Long) {
                         "Saldo na conta",
                         style = MaterialTheme.typography.labelLarge,
                     )
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         brl(saldo),
                         style = MaterialTheme.typography.headlineLarge,
