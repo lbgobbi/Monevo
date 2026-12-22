@@ -350,12 +350,6 @@ fun FolhaLancamento(
         titulo = if (existente != null) "Editar lançamento" else "Novo lançamento",
         aoFechar = aoFechar,
     ) {
-        cartaoOpcao {
-        Text(
-            "Tema",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-        )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().height(56.dp)) {
             SegmentedButton(
                 selected = tipo == TipoLancamento.RECEITA,
@@ -1261,4 +1255,3 @@ fun FolhaAjustes(
             },
         )
     }
-}
