@@ -234,6 +234,16 @@ Especialmente procuramos:
   [SECURITY.md](SECURITY.md) e reporte de forma privada.
 - 🤖 **Revisão de código Android/Kotlin/Compose** — boas práticas,
   performance e acessibilidade.
+- 🎨 **Design** — contribuições de design são bem-vindas, seguindo
+  o foco visual do projeto: **Material 3 Expressive**.
+- ✨ **Novas funções** — pode adicionar funções! Ideias e PRs com
+  recursos novos são bem-vindos (função grande, abra uma issue
+  antes pra conversar).
+
+Uma regra é inegociável: o Monevo é **offline, sem coleta de dados,
+sem telemetria, sem rastreadores e sem anúncios** — os dados ficam
+só no aparelho. Contribuição que fure isso não entra. As diretrizes
+completas estão no [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Todo mundo é bem-vindo, de quem está aprendendo a quem tem anos de
 estrada. Respeito sempre: [Código de Conduta](CODE_OF_CONDUCT.md).

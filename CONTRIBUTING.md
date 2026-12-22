@@ -66,10 +66,38 @@ de estrada.
   [SECURITY.md](SECURITY.md) antes de abrir issue pública.
 - 🤖 **Revisão de código Android/Kotlin/Compose** — boas práticas,
   performance, acessibilidade, organização do código.
-- 🎨 **Design Material 3 Expressive** — o visual está sendo lapidado;
-  sugestões e prints de referência ajudam muito.
+- 🎨 **Design** — contribuições de design são bem-vindas: o visual
+  está sendo lapidado e sugestões, prints de referência e PRs de
+  interface ajudam muito. O foco visual do projeto é o
+  **Material 3 Expressive**, então mudanças de design devem seguir
+  essa linguagem (formas, cores, componentes e animações).
+- ✨ **Novas funções** — pode adicionar funções! Ideias e PRs com
+  recursos novos são bem-vindos, desde que respeitem as diretrizes
+  abaixo. Pra função grande, abra uma issue antes pra conversar.
 - 🧪 **Teste em aparelhos diferentes** — instalou e algo quebrou ou
   ficou estranho? Conta pra gente numa issue.
+
+## Diretrizes do projeto
+
+O Monevo tem um rumo claro, inspirado em projetos livres como o
+Metrolist. Dentro dele, quase tudo é negociável — menos o item 1:
+
+1. **Offline e sem coleta, sempre (inegociável).** O foco do app é
+   ser 100% offline: **sem coleta de dados, sem telemetria, sem
+   rastreadores, sem anúncios, sem conta e sem servidor**. Os dados
+   financeiros ficam só no aparelho de quem usa. Qualquer
+   contribuição que fure isso — SDK de analytics, crash report que
+   envia dados, anúncio, permissão de internet sem necessidade
+   real — **não entra**, por melhor que seja a intenção.
+2. **Design Material 3 Expressive.** Contribuições de design são
+   bem-vindas e incentivadas, mas seguindo a linguagem visual do
+   Material 3 Expressive. Se a sua ideia foge disso, abra uma issue
+   pra conversar antes de codar.
+3. **Funções novas são bem-vindas.** Pode propor e implementar
+   recursos novos — o app está crescendo. Só pedimos: função grande
+   começa com uma issue, e nenhuma função pode quebrar o item 1.
+4. **Simples e em português.** O Monevo é feito pra pessoas comuns,
+   em pt-BR e reais (R$). Textos claros, sem jargão desnecessário.
 
 ## Regras da casa
 
