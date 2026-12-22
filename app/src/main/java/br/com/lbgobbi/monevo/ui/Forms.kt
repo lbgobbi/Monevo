@@ -1,6 +1,20 @@
 package br.com.lbgobbi.monevo.ui
 
 import android.os.Build
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -654,14 +668,20 @@ fun FolhaAtualizarInvestimento(
 
 /* ---------- ajustes e categorias ---------- */
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Ajustes em tela cheia (v0.4.1, pedido de Luan): sem deslizar pra baixo
+ * pra fechar (antes era folha inferior); volta pela flechinha no topo ou
+ * pelo gesto/botão voltar do sistema. Tudo salva na hora ao mexer, sem
+ * botão Salvar/Cancelar.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FolhaAjustes(
     dados: Dados,
     aoFechar: () -> Unit,
+    // Salvar automático: chamado a cada mudança, sem fechar a tela.
     aoSalvar: (Dados) -> Unit,
-    // Tema aplica e salva na hora (sem fechar a folha), para a pessoa
-    // ver a cor/modo mudando enquanto escolhe.
+    // Tema aplica e salva na hora, para ver a cor/modo mudando ao escolher.
     aoMudarTema: (Dados) -> Unit = {},
 ) {
     var saldoInicial by remember { mutableLongStateOf(dados.saldoInicialCentavos) }
@@ -675,19 +695,72 @@ fun FolhaAjustes(
     var receita by remember { mutableStateOf(dados.categoriasReceita) }
     var despesa by remember { mutableStateOf(dados.categoriasDespesa) }
     var cartao by remember { mutableStateOf(dados.categoriasCartao) }
-    // Renomeações para aplicar nos lançamentos ao salvar: (antiga, nova, tipo)
-    var renomeacoes by remember {
-        mutableStateOf<List<Triple<String, String, TipoLancamento?>>>(emptyList())
+
+    fun montar(
+        lancamentos: List<Lancamento> = dados.lancamentos,
+    ): Dados = dados.copy(
+        bloqueioBiometria = bloqueioBiometria,
+        ocultarValores = ocultarValores,
+        temaModo = temaModo,
+        temaCor = temaCor,
+        saldoInicialCentavos = saldoInicial,
+        limiteContaVariavelCentavos = limiteVariavel,
+        categoriasReceita = receita,
+        categoriasDespesa = despesa,
+        categoriasCartao = cartao,
+        lancamentos = lancamentos,
+    )
+
+    @Composable
+    fun cartaoSecao(titulo: String, conteudo: @Composable () -> Unit) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                titulo.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+            )
+            conteudo()
+        }
     }
 
     @Composable
-    fun interruptor(
+    fun linhaOpcao(
+        icone: ImageVector,
         titulo: String,
         descricao: String,
-        ligado: Boolean,
-        aoMudar: (Boolean) -> Unit,
+        aoClicar: (() -> Unit)? = null,
+        fim: @Composable () -> Unit = {},
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .then(if (aoClicar != null) Modifier.clickable { aoClicar() } else Modifier)
+                .padding(vertical = 6.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Icon(
+                    icone,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(titulo, style = MaterialTheme.typography.bodyLarge)
                 Text(
@@ -696,7 +769,7 @@ fun FolhaAjustes(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Switch(checked = ligado, onCheckedChange = aoMudar)
+            fim()
         }
     }
 
@@ -707,65 +780,124 @@ fun FolhaAjustes(
         tipo: TipoLancamento?,
         aoMudar: (List<String>) -> Unit,
     ) {
+        var criando by remember(titulo) { mutableStateOf(false) }
         var nova by remember(titulo) { mutableStateOf("") }
+        var selecionada by remember(titulo) { mutableStateOf<String?>(null) }
         var renomeando by remember(titulo) { mutableStateOf<String?>(null) }
         var textoRenomear by remember(titulo) { mutableStateOf("") }
 
-        Text(titulo, style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold)
-        lista.forEachIndexed { indice, cat ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(cat, Modifier.weight(1f))
-                IconButton(
-                    onClick = {
-                        if (indice > 0) {
-                            val copia = lista.toMutableList()
-                            val tmp = copia[indice - 1]
-                            copia[indice - 1] = copia[indice]
-                            copia[indice] = tmp
-                            aoMudar(copia)
-                        }
-                    },
-                    enabled = indice > 0,
-                ) { Icon(Icons.Filled.ArrowUpward, contentDescription = "Subir") }
-                IconButton(
-                    onClick = {
-                        if (indice < lista.lastIndex) {
-                            val copia = lista.toMutableList()
-                            val tmp = copia[indice + 1]
-                            copia[indice + 1] = copia[indice]
-                            copia[indice] = tmp
-                            aoMudar(copia)
-                        }
-                    },
-                    enabled = indice < lista.lastIndex,
-                ) { Icon(Icons.Filled.ArrowDownward, contentDescription = "Descer") }
-                IconButton(onClick = { renomeando = cat; textoRenomear = cat }) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Renomear")
-                }
-                IconButton(onClick = { aoMudar(lista - cat) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Excluir da lista")
-                }
+        Text(
+            titulo,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            lista.forEach { cat ->
+                AssistChip(
+                    onClick = { selecionada = cat },
+                    label = { Text(cat) },
+                    shape = RoundedCornerShape(50),
+                )
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = nova,
-                onValueChange = { nova = it.take(80) },
-                label = { Text("Nova categoria") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
+            AssistChip(
+                onClick = { nova = ""; criando = true },
+                label = { Text("Nova") },
+                leadingIcon = {
+                    Icon(Icons.Filled.Add, contentDescription = null, Modifier.size(18.dp))
+                },
+                shape = RoundedCornerShape(50),
             )
-            IconButton(onClick = {
-                val nome = nova.trim()
-                if (nome.isNotEmpty() &&
-                    lista.none { it.equals(nome, ignoreCase = true) }
-                ) {
-                    aoMudar(lista + nome)
-                    nova = ""
-                }
-            }) { Icon(Icons.Filled.Add, contentDescription = "Adicionar categoria") }
         }
+
+        val sel = selecionada
+        if (sel != null) {
+            val indice = lista.indexOf(sel)
+            AlertDialog(
+                onDismissRequest = { selecionada = null },
+                title = { Text(sel) },
+                text = {
+                    Text(
+                        "Excluir só tira da lista; o histórico continua. " +
+                            "Renomear atualiza os lançamentos existentes."
+                    )
+                },
+                confirmButton = {
+                    Column {
+                        TextButton(onClick = {
+                            selecionada = null
+                            renomeando = sel
+                            textoRenomear = sel
+                        }) { Text("Renomear") }
+                        TextButton(
+                            onClick = {
+                                if (indice > 0) {
+                                    val copia = lista.toMutableList()
+                                    val tmp = copia[indice - 1]
+                                    copia[indice - 1] = copia[indice]
+                                    copia[indice] = tmp
+                                    aoMudar(copia)
+                                }
+                                selecionada = null
+                            },
+                            enabled = indice > 0,
+                        ) { Text("Mover pra cima") }
+                        TextButton(
+                            onClick = {
+                                if (indice in 0 until lista.lastIndex) {
+                                    val copia = lista.toMutableList()
+                                    val tmp = copia[indice + 1]
+                                    copia[indice + 1] = copia[indice]
+                                    copia[indice] = tmp
+                                    aoMudar(copia)
+                                }
+                                selecionada = null
+                            },
+                            enabled = indice in 0 until lista.lastIndex,
+                        ) { Text("Mover pra baixo") }
+                        TextButton(onClick = {
+                            aoMudar(lista - sel)
+                            selecionada = null
+                        }) { Text("Excluir da lista") }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { selecionada = null }) { Text("Fechar") }
+                },
+            )
+        }
+
+        if (criando) {
+            AlertDialog(
+                onDismissRequest = { criando = false },
+                title = { Text("Nova categoria") },
+                text = {
+                    OutlinedTextField(
+                        value = nova,
+                        onValueChange = { nova = it.take(80) },
+                        label = { Text("Nome") },
+                        singleLine = true,
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val nome = nova.trim()
+                        if (nome.isNotEmpty() &&
+                            lista.none { it.equals(nome, ignoreCase = true) }
+                        ) {
+                            aoMudar(lista + nome)
+                        }
+                        criando = false
+                    }) { Text("Adicionar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { criando = false }) { Text("Cancelar") }
+                },
+            )
+        }
+
         val antiga = renomeando
         if (antiga != null) {
             AlertDialog(
@@ -782,9 +914,35 @@ fun FolhaAjustes(
                 confirmButton = {
                     TextButton(onClick = {
                         val novoNome = textoRenomear.trim()
-                        if (novoNome.isNotEmpty()) {
-                            aoMudar(lista.map { if (it == antiga) novoNome else it })
-                            renomeacoes = renomeacoes + Triple(antiga, novoNome, tipo)
+                        if (novoNome.isNotEmpty() && novoNome != antiga) {
+                            val novaLista = lista.map {
+                                if (it == antiga) novoNome else it
+                            }
+                            // Renomear atualiza os lançamentos existentes.
+                            val lancamentos = dados.lancamentos.map { l ->
+                                val combinaTipo = when (tipo) {
+                                    null -> l.cartaoId != null
+                                    else -> l.tipo == tipo && l.cartaoId == null
+                                }
+                                if (combinaTipo && l.categoria == antiga) {
+                                    l.copy(categoria = novoNome)
+                                } else l
+                            }
+                            aoMudar(novaLista)
+                            aoSalvar(
+                                montar(lancamentos).copy(
+                                    categoriasReceita =
+                                        if (tipo == TipoLancamento.RECEITA) {
+                                            novaLista
+                                        } else receita,
+                                    categoriasDespesa =
+                                        if (tipo == TipoLancamento.DESPESA) {
+                                            novaLista
+                                        } else despesa,
+                                    categoriasCartao =
+                                        if (tipo == null) novaLista else cartao,
+                                )
+                            )
                         }
                         renomeando = null
                     }) { Text("Salvar") }
@@ -794,24 +952,16 @@ fun FolhaAjustes(
                 },
             )
         }
-        Spacer(Modifier.height(4.dp))
     }
-
 
     fun aplicarTema(modo: ModoTema, cor: CorTema) {
         temaModo = modo
         temaCor = cor
-        aoMudarTema(dados.copy(temaModo = modo, temaCor = cor))
+        aoMudarTema(montar().copy(temaModo = modo, temaCor = cor))
     }
 
     @Composable
     fun secaoAparencia() {
-        Text(
-            "Aparência",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        // Modo: seguir o celular / claro / escuro, em pílulas segmentadas.
         val modos = listOf(
             ModoTema.SISTEMA to "Celular",
             ModoTema.CLARO to "Claro",
@@ -832,71 +982,24 @@ fun FolhaAjustes(
         }
         Text(
             when (temaModo) {
-                ModoTema.SISTEMA ->
-                    "Segue o celular: modo claro lá, Monevo claro aqui " +
-                        "(e o mesmo no escuro)."
+                ModoTema.SISTEMA -> "Segue o claro/escuro do celular."
                 ModoTema.CLARO -> "Sempre claro, independente do celular."
                 ModoTema.ESCURO -> "Sempre escuro, independente do celular."
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // Material You em destaque: cores dinâmicas do Android.
         val youSelecionado = temaCor == CorTema.MATERIAL_YOU
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    if (youSelecionado) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    }
-                )
-                .border(
-                    width = if (youSelecionado) 2.dp else 0.dp,
-                    color = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(28.dp),
-                )
-                .clickable { aplicarTema(temaModo, CorTema.MATERIAL_YOU) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+        linhaOpcao(
+            icone = Icons.Filled.Palette,
+            titulo = "Material You",
+            descricao = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                "Neste Android (anterior ao 12) usa o verde Monevo."
+            } else {
+                "Cores do papel de parede do Android."
+            },
+            aoClicar = { aplicarTema(temaModo, CorTema.MATERIAL_YOU) },
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-            ) {
-                Icon(
-                    Icons.Filled.Palette,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "Material You",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    "Usa as cores do seu Android (papel de parede).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                    Text(
-                        "Neste Android (anterior ao 12) as cores do " +
-                            "aparelho não estão disponíveis; o Monevo " +
-                            "usa o verde Monevo.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
             if (youSelecionado) {
                 Icon(
                     Icons.Filled.Check,
@@ -905,7 +1008,6 @@ fun FolhaAjustes(
                 )
             }
         }
-        // Cores predefinidas: bolinhas com seleção visível.
         val coresPredefinidas = listOf(
             CorTema.VERDE to "Verde",
             CorTema.ROXO to "Roxo",
@@ -938,7 +1040,7 @@ fun FolhaAjustes(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(56.dp)
+                                .size(52.dp)
                                 .clip(CircleShape)
                                 .background(corSemente(cor) ?: Color.Gray)
                                 .border(
@@ -970,86 +1072,169 @@ fun FolhaAjustes(
                 }
             }
         }
-        Text(
-            "A cor escolhida muda o app inteiro, no claro e no escuro.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 
-    Folha(titulo = "Ajustes", aoFechar = aoFechar) {
-        secaoAparencia()
-        Text(
-            "Privacidade",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        interruptor(
-            titulo = "Bloqueio por biometria ou PIN",
-            descricao = "Pede biometria ou o PIN, padrão ou senha do " +
-                "aparelho ao abrir o Monevo e ao voltar depois de mais de " +
-                "30 segundos fora do app. Se o aparelho não tiver PIN nem " +
-                "biometria cadastrados, o app avisa e deixa entrar.",
-            ligado = bloqueioBiometria,
-            aoMudar = { bloqueioBiometria = it },
-        )
-        interruptor(
-            titulo = "Ocultar valores",
-            descricao = "Mostra os valores como R$ •••• nas telas. Dá para " +
-                "alternar rápido no olho da barra superior. Nos " +
-                "formulários de edição o valor continua visível, para " +
-                "você conferir o que está digitando.",
-            ligado = ocultarValores,
-            aoMudar = { ocultarValores = it },
-        )
-        CampoMoeda("Saldo inicial na conta", saldoInicial, { saldoInicial = it })
-        CampoMoeda("Limite da Conta variável", limiteVariavel, { limiteVariavel = it })
-        Text(
-            "Excluir uma categoria só tira da lista; o histórico continua. " +
-                "Renomear atualiza os lançamentos existentes.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        editorCategorias("Categorias de receitas", receita, TipoLancamento.RECEITA) {
-            receita = it
-        }
-        editorCategorias("Categorias de despesas", despesa, TipoLancamento.DESPESA) {
-            despesa = it
-        }
-        editorCategorias("Categorias de cartões", cartao, null) { cartao = it }
-        Button(
-            onClick = {
-                var lancamentos = dados.lancamentos
-                renomeacoes.forEach { (antiga, novaCat, tipo) ->
-                    lancamentos = lancamentos.map { l ->
-                        val combinaTipo = when (tipo) {
-                            null -> l.cartaoId != null
-                            else -> l.tipo == tipo && l.cartaoId == null
-                        }
-                        if (combinaTipo && l.categoria == antiga) {
-                            l.copy(categoria = novaCat)
-                        } else l
+    var editandoValor by remember { mutableStateOf<String?>(null) }
+    var valorTemp by remember { mutableLongStateOf(0L) }
+
+    Dialog(
+        onDismissRequest = aoFechar,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 12.dp),
+                ) {
+                    IconButton(onClick = aoFechar) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Voltar",
+                        )
+                    }
+                    Text(
+                        "Ajustes",
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                }
+                cartaoSecao("Aparência") { secaoAparencia() }
+                cartaoSecao("Privacidade") {
+                    linhaOpcao(
+                        icone = Icons.Filled.Lock,
+                        titulo = "Bloqueio por biometria ou PIN",
+                        descricao = "Ao abrir e ao voltar depois de 30s fora.",
+                    ) {
+                        Switch(
+                            checked = bloqueioBiometria,
+                            onCheckedChange = {
+                                bloqueioBiometria = it
+                                aoSalvar(montar().copy(bloqueioBiometria = it))
+                            },
+                        )
+                    }
+                    linhaOpcao(
+                        icone = Icons.Filled.VisibilityOff,
+                        titulo = "Ocultar valores",
+                        descricao = "Mostra R$ •••• nas telas.",
+                    ) {
+                        Switch(
+                            checked = ocultarValores,
+                            onCheckedChange = {
+                                ocultarValores = it
+                                aoSalvar(montar().copy(ocultarValores = it))
+                            },
+                        )
                     }
                 }
-                aoSalvar(
-                    dados.copy(
-                        bloqueioBiometria = bloqueioBiometria,
-                        ocultarValores = ocultarValores,
-                        temaModo = temaModo,
-                        temaCor = temaCor,
-                        saldoInicialCentavos = saldoInicial,
-                        limiteContaVariavelCentavos = limiteVariavel,
-                        categoriasReceita = receita,
-                        categoriasDespesa = despesa,
-                        categoriasCartao = cartao,
-                        lancamentos = lancamentos,
+                cartaoSecao("Conta") {
+                    linhaOpcao(
+                        icone = Icons.Filled.AccountBalanceWallet,
+                        titulo = "Saldo inicial na conta",
+                        descricao = brl(saldoInicial),
+                        aoClicar = {
+                            valorTemp = saldoInicial
+                            editandoValor = "saldo"
+                        },
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    linhaOpcao(
+                        icone = Icons.Filled.Tune,
+                        titulo = "Limite da Conta variável",
+                        descricao = brl(limiteVariavel),
+                        aoClicar = {
+                            valorTemp = limiteVariavel
+                            editandoValor = "limite"
+                        },
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                cartaoSecao("Categorias") {
+                    Text(
+                        "Toque numa categoria para renomear, reordenar ou excluir.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    editorCategorias(
+                        "Receitas", receita, TipoLancamento.RECEITA,
+                    ) { novaLista ->
+                        receita = novaLista
+                        aoSalvar(montar().copy(categoriasReceita = novaLista))
+                    }
+                    editorCategorias(
+                        "Despesas", despesa, TipoLancamento.DESPESA,
+                    ) { novaLista ->
+                        despesa = novaLista
+                        aoSalvar(montar().copy(categoriasDespesa = novaLista))
+                    }
+                    editorCategorias("Cartões", cartao, null) { novaLista ->
+                        cartao = novaLista
+                        aoSalvar(montar().copy(categoriasCartao = novaLista))
+                    }
+                }
+            }
+        }
+    }
+
+    val editando = editandoValor
+    if (editando != null) {
+        AlertDialog(
+            onDismissRequest = { editandoValor = null },
+            title = {
+                Text(
+                    if (editando == "saldo") {
+                        "Saldo inicial na conta"
+                    } else {
+                        "Limite da Conta variável"
+                    }
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Salvar ajustes") }
-        OutlinedButton(onClick = aoFechar, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text("Cancelar")
-        }
+            text = {
+                CampoMoeda("Valor", valorTemp, { valorTemp = it })
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (editando == "saldo") {
+                        saldoInicial = valorTemp
+                        aoSalvar(
+                            montar().copy(saldoInicialCentavos = valorTemp)
+                        )
+                    } else {
+                        limiteVariavel = valorTemp
+                        aoSalvar(
+                            montar().copy(
+                                limiteContaVariavelCentavos = valorTemp
+                            )
+                        )
+                    }
+                    editandoValor = null
+                }) { Text("Salvar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editandoValor = null }) {
+                    Text("Cancelar")
+                }
+            },
+        )
     }
 }

@@ -14,6 +14,18 @@ versionamento é [SemVer](https://semver.org/lang/pt-BR/).
 - Subir AGP/Kotlin/Compose BOM/targetSdk juntos, em rodada própria
   testada (o Dependabot já vigia e propõe).
 
+## [0.4.1] — 2026-12-22
+
+### Mudado
+- **Tela de Ajustes redesenhada** (prévia aprovada): cartões agrupados
+  (Aparência, Privacidade, Conta, Categorias), ícone + título + explicação
+  curta, categorias como etiquetas — tocar numa abre renomear, reordenar
+  e excluir, com etiqueta "+ Nova" para criar.
+- Ajustes em **tela cheia com flechinha pra voltar** no topo: acabou o
+  deslizar pra baixo pra fechar.
+- **Salvar automático**: cada mudança grava na hora; sem botão
+  "Salvar ajustes"/"Cancelar".
+
 ## [0.4.0] — 2026-12-21
 
 Redesign aprovado em prévia pelo Luan (Material 3 Expressive).

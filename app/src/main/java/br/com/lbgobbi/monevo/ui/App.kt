@@ -393,9 +393,8 @@ fun MonevoApp() {
                 aoFechar = { ajustesAbertos = false },
                 // Tema aplica e salva na hora, sem fechar os Ajustes.
                 aoMudarTema = { novos -> salvar(novos) },
-                aoSalvar = { novos ->
-                    salvar(novos); ajustesAbertos = false; aviso("Ajustes salvos")
-                },
+                // Salvar automático (v0.4.1): não fecha a tela.
+                aoSalvar = { novos -> salvar(novos) },
             )
         }
         if (avisoDadosCorrompidos && !avisoCorrompidosVisto) {
